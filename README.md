@@ -1,0 +1,55 @@
+# agent-playbooks
+
+这是个人私有的 Agent 操作手册仓库，用来沉淀跨 Agent 复用的规范、脚本、配置模板和适配层。
+
+## 使用说明
+
+1. 复用这套结构时，建议先 Fork 到自己的 namespace，再 Clone 到本地作为个人或团队私有仓库
+2. 请先确保安装了 Node.js
+3. 请先确保本机可用 `bash`、`curl`，如果涉及部署还需要 `ssh`、`scp`
+
+当前仓库虽然不是一个完整的 Node 工程，但运行时依然依赖 Node.js，原因是：
+
+- 多个工作流脚本会通过 `node` 读取和校验 `configs/*.local.json`
+- 禅道相关脚本会通过 `node` 解析 API 响应、拼装 JSON payload、回写 token
+- 部分业务规则已经抽到独立的 JS 模块里，避免用 `grep`、`sed`、`awk` 硬解析 JSON
+
+也就是说，这个仓库当前是 `sh` 负责流程编排，`node` 负责 JSON 和规则处理。
+
+## 目录约定
+
+- `platforms/`：平台级通用能力，例如禅道登录、API 调用约定
+- `playbooks/`：按业务组织的端到端流程，例如某业务修 Bug 后的部署流程
+- `configs/`：本机私有配置，以及 `configs/examples/` 下的配置样例
+- `adapters/`：不同 Agent 的薄适配层
+- `docs/plans/`：个人规划草稿，默认不提交
+
+## 当前初始化范围
+
+- 平台：`zentao`
+- 业务：`media`、`os`
+- Agent 适配：`codex`、`claude`
+
+## 使用方式
+
+1. 先参考 `configs/examples/*.example.json` 准备本地配置
+2. 将样例复制到 `configs/*.local.json` 并填入真实值
+3. 优先复用 `platforms/` 下的通用脚本与说明
+4. 在 `playbooks/` 中补齐具体业务流程
+5. 在 `adapters/` 中为不同 Agent 保持最小入口说明
+
+## 平台兼容性
+
+仓库里的 `scripts/` 目前都是 Shell Script，默认运行环境是类 Unix Shell：
+
+- macOS：可直接使用
+- Linux：可直接使用
+- Windows：原生 `cmd` / PowerShell 不能直接运行这套脚本
+
+如果在 Windows 上使用，建议通过以下方式之一：
+
+- WSL
+- Git Bash
+- 远程 Linux / macOS 开发环境
+
+如果后续需要原生 Windows 支持，通常要额外提供 `.ps1` 脚本，或者把主要入口逐步收敛成统一的 Node CLI。

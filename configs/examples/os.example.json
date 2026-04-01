@@ -1,0 +1,8 @@
+{
+  "project": "os",
+  "defaultEnvironment": "test",
+  "buildCommand": "pnpm build",
+  "deployCommand": "bash scripts/deploy-os-test.sh",
+  "server": "os-test.example.com",
+  "notes": "Copy to configs/os.local.json and replace placeholders."
+}

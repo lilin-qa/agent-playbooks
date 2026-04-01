@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GET_TOKEN_SCRIPT="$SCRIPT_DIR/get-token.sh"
+GET_BUG_SCRIPT="$SCRIPT_DIR/get-bug.sh"
+
+bug_id=""
+resolution="fixed"
+comment=""
+assigned_to=""
+resolved_build=""
+dry_run=0
+rules_file="${BUG_RESOLUTION_RULES_FILE:-${MEDIA_CONFIG_FILE:-}}"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --bug)
+      bug_id="${2:-}"
+      shift 2
+      ;;
+    --resolution)
+      resolution="${2:-}"
+      shift 2
+      ;;
+    --comment)
+      comment="${2:-}"
+      shift 2
+      ;;
+    --assigned-to)
+      assigned_to="${2:-}"
+      shift 2
+      ;;
+    --resolved-build)
+      resolved_build="${2:-}"
+      shift 2
+      ;;
+    --dry-run)
+      dry_run=1
+      shift
+      ;;
+    --rules-file)
+      rules_file="${2:-}"
+      shift 2
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ -z "$bug_id" ]]; then
+  echo "Usage: $0 --bug <id> [--resolution fixed] [--comment text] [--rules-file path]" >&2
+  exit 1
+fi
+
+read_bug_details() {
+  bash "$GET_BUG_SCRIPT" --bug "$bug_id"
+}
+
+derive_assigned_to() {
+  local bug_json="$1"
+  local config_path="${2:-}"
+  local rules_module="$SCRIPT_DIR/resolve-bug-rules.js"
+
+  BUG_JSON="$bug_json" RULES_FILE="$config_path" RULES_MODULE="$rules_module" node <<'NODE'
+const fs = require('fs');
+const { deriveAssignedTo } = require(process.env.RULES_MODULE);
+
+function readJson(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return {};
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+}
+
+const bug = JSON.parse(process.env.BUG_JSON || '{}');
+const root = readJson(process.env.RULES_FILE || '');
+const rules = root.bugResolution || {};
+process.stdout.write(deriveAssignedTo(bug, rules));
+NODE
+}
+
+build_payload() {
+  BUG_ID="$bug_id" RESOLUTION="$resolution" COMMENT="$comment" ASSIGNED_TO="$assigned_to" RESOLVED_BUILD="$resolved_build" node <<'NODE'
+const payload = {};
+
+if (process.env.RESOLUTION) payload.resolution = process.env.RESOLUTION;
+if (process.env.COMMENT) payload.comment = process.env.COMMENT;
+if (process.env.ASSIGNED_TO) payload.assignedTo = process.env.ASSIGNED_TO;
+if (process.env.RESOLVED_BUILD) payload.resolvedBuild = process.env.RESOLVED_BUILD;
+
+process.stdout.write(JSON.stringify(payload));
+NODE
+}
+
+request_resolve() {
+  local current_token="$1"
+  local payload="$2"
+  local body_file
+  body_file="$(mktemp)"
+  local status
+  status="$(curl -sS -o "$body_file" -w "%{http_code}" \
+    -X PUT "$ZENTAO_URL/api.php/$ZENTAO_API_VERSION/bugs/$bug_id/resolve" \
+    -H "Token: $current_token" \
+    -H "Content-Type: application/json" \
+    -d "$payload")"
+
+  if [[ ! "$status" =~ ^[0-9]{3}$ ]]; then
+    echo "Unexpected curl status while resolving bug $bug_id: $status" >&2
+    rm -f "$body_file"
+    exit 1
+  fi
+
+  if [[ "$status" == "401" ]]; then
+    rm -f "$body_file"
+    return 10
+  fi
+
+  if [[ "$status" -lt 200 || "$status" -ge 300 ]]; then
+    echo "Failed to resolve bug $bug_id (HTTP $status)" >&2
+    cat "$body_file" >&2
+    rm -f "$body_file"
+    exit 1
+  fi
+
+  cat "$body_file"
+  rm -f "$body_file"
+}
+
+bug_json=""
+if [[ -z "$assigned_to" ]]; then
+  bug_json="$(read_bug_details)"
+  assigned_to="$(derive_assigned_to "$bug_json" "$rules_file")"
+fi
+
+payload="$(build_payload)"
+
+if [[ "$dry_run" -eq 1 ]]; then
+  echo "$payload"
+  exit 0
+fi
+
+eval "$(bash "$GET_TOKEN_SCRIPT")"
+
+if ! request_resolve "$ZENTAO_TOKEN" "$payload"; then
+  if [[ "$?" -ne 10 ]]; then
+    exit 1
+  fi
+
+  eval "$(bash "$GET_TOKEN_SCRIPT" --force-refresh)"
+  request_resolve "$ZENTAO_TOKEN" "$payload"
+fi

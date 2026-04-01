@@ -1,0 +1,61 @@
+{
+  "project": "media",
+  "projectRoot": "/Users/your-name/Documents/projects/trim-inc/media",
+  "sshUser": "root",
+  "targetDir": "/var/apps/trim.media/target/static",
+  "artifactPath": "apps/media-center/dist",
+  "channels": {
+    "mainland": {
+      "buildCommand": "pnpm build:mc:mainland",
+      "servers": [
+        "192.168.9.167"
+      ]
+    },
+    "international": {
+      "buildCommand": "pnpm build:mc:international",
+      "servers": [
+        "192.168.9.80",
+        "192.168.9.239"
+      ]
+    }
+  },
+  "bugResolution": {
+    "defaultAssignTo": "openedBy",
+    "typeValueToLabelMap": {
+      "3": "ui补充",
+      "ui": "UI还原"
+    },
+    "rules": [
+      {
+        "name": "user-feedback-to-qa",
+        "when": {
+          "titleIncludes": [
+            "用户反馈"
+          ]
+        },
+        "assignTo": {
+          "kind": "account",
+          "account": "qa-account"
+        }
+      },
+      {
+        "name": "product-or-design-non-ui-to-qa",
+        "when": {
+          "openedByIn": [
+            "product-account",
+            "designer-account"
+          ],
+          "typeNotIn": [
+            "ui补充",
+            "UI还原"
+          ]
+        },
+        "assignTo": {
+          "kind": "account",
+          "account": "qa-account"
+        }
+      }
+    ]
+  },
+  "notes": "Copy to configs/media.local.json and replace placeholders."
+}

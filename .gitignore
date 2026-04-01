@@ -1,0 +1,9 @@
+# Local secrets and machine-specific configuration
+configs/*.local.json
+docs/plans/
+
+# Common OS noise
+.DS_Store
+
+# Optional local scratch area
+tmp/

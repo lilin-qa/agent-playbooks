@@ -1,0 +1,7 @@
+{
+  "url": "https://zentao.teiron-inc.cn",
+  "apiVersion": "v1",
+  "account": "your-account",
+  "password": "replace-with-local-secret",
+  "token": "replace-if-needed"
+}

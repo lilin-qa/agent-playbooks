@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GET_TOKEN_SCRIPT="$SCRIPT_DIR/get-token.sh"
+
+bug_id=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --bug)
+      bug_id="${2:-}"
+      shift 2
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ -z "$bug_id" ]]; then
+  echo "Usage: $0 --bug <id>" >&2
+  exit 1
+fi
+
+request_bug() {
+  local current_token="$1"
+  local body_file
+  body_file="$(mktemp)"
+  local status
+  status="$(curl -sS -o "$body_file" -w "%{http_code}" \
+    "$ZENTAO_URL/api.php/$ZENTAO_API_VERSION/bugs/$bug_id" \
+    -H "Token: $current_token")"
+
+  if [[ ! "$status" =~ ^[0-9]{3}$ ]]; then
+    echo "Unexpected curl status while fetching bug $bug_id: $status" >&2
+    rm -f "$body_file"
+    exit 1
+  fi
+
+  if [[ "$status" == "401" ]]; then
+    rm -f "$body_file"
+    return 10
+  fi
+
+  if [[ "$status" -lt 200 || "$status" -ge 300 ]]; then
+    echo "Failed to fetch bug $bug_id (HTTP $status)" >&2
+    cat "$body_file" >&2
+    rm -f "$body_file"
+    exit 1
+  fi
+
+  cat "$body_file"
+  rm -f "$body_file"
+}
+
+eval "$(bash "$GET_TOKEN_SCRIPT")"
+
+if ! request_bug "$ZENTAO_TOKEN"; then
+  if [[ "$?" -ne 10 ]]; then
+    exit 1
+  fi
+
+  eval "$(bash "$GET_TOKEN_SCRIPT" --force-refresh)"
+  request_bug "$ZENTAO_TOKEN"
+fi

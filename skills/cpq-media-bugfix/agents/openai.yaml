@@ -1,0 +1,4 @@
+interface:
+  display_name: "CPQ Media Bugfix"
+  short_description: "Media Bug 修复、验证、部署与禅道回填审批流程"
+  default_prompt: "Use $cpq-media-bugfix to handle a media bug with verification evidence and human approval before deployment and ZenTao resolve."
