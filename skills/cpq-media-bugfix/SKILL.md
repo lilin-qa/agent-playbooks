@@ -34,9 +34,10 @@ In this environment the repo root is:
 Read these files before taking action:
 
 1. `<repo-root>/platforms/zentao/references/overview.md`
-2. `<repo-root>/playbooks/media/bugfix/resolve-and-deploy.md`
-3. `<repo-root>/configs/zentao.local.json`
-4. `<repo-root>/configs/media.local.json`
+2. `<repo-root>/platforms/zentao/references/resolve-comment-guidelines.md`
+3. `<repo-root>/playbooks/media/bugfix/resolve-and-deploy.md`
+4. `<repo-root>/configs/zentao.local.json`
+5. `<repo-root>/configs/media.local.json`
 
 If the task involves ZenTao API details, also load the global `zentao-api` skill before executing requests.
 
@@ -92,6 +93,7 @@ Before resolving the Bug in ZenTao, stop and report:
 - Deployment target and status
 - Post-deploy verification commands
 - Post-deploy verification results
+- Chinese resolve comment draft
 - Remaining risks
 
 Wait for explicit human approval. No approval means no resolve.
@@ -102,6 +104,9 @@ Wait for explicit human approval. No approval means no resolve.
 - Do not treat “deploy succeeded” as proof the Bug can be resolved.
 - Do not hide missing verification behind confident language.
 - Do not skip the human approval gates, even if the user seems to be in a hurry.
+- Do not write the ZenTao `resolve` comment in English. Explanatory wording must be Chinese, while technical terms may stay in English.
+- If deployment happened, do not write only `mainland` / `international` in the ZenTao `resolve` comment. Write the exact machine list that received the deployment.
+- When describing deployment targets in the ZenTao `resolve` comment, do not use “服务器”. Use “机” or “设备”.
 - If a command fails or validation is incomplete, stop and report the actual state.
 - Do not push page-specific presentation logic into shared formatters, utilities, or hooks unless you can justify that the behavior is correct for every caller.
 - Do not expand shared-module responsibilities just to land a quick fix; prefer the narrowest low-coupling change near the affected UI or rendering boundary.

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync, chmodSync, readFileSync, readdirSync, statSync } = require('node:fs');
+const { mkdtempSync, writeFileSync, chmodSync, readFileSync, readdirSync, statSync, existsSync } = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -203,4 +203,43 @@ test('resolve-queue leaves failed items in the active queue without writing an a
   assert.equal(queue.items[0].status, 'deployed');
   assert.equal(queue.history, undefined);
   assert.deepEqual(listArchiveFiles(archiveDir), []);
+});
+
+test('resolve-queue uses the shared archive helper when archiving', () => {
+  const queueFile = makeQueueFile();
+  const tempDir = makeTempDir('archive-hook-');
+  const archiveRoot = path.join(tempDir, 'archive-root');
+  const markerFile = path.join(archiveRoot, 'helper-called.txt');
+  const stubPath = path.join(tempDir, 'archive-store.js');
+
+  const resolveScript = writeFakeResolveScript(tempDir);
+  queueStore.upsertItem({ bugId: 407, title: 'Helper test', channel: 'mainland', resolveCommentDraft: 'done' }, queueFile);
+  queueStore.markDeployed([407], { channel: 'mainland' }, queueFile);
+
+  writeFileSync(
+    stubPath,
+    `#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+
+module.exports = {
+  writeResolvedArchive({ archiveRoot, items }) {
+    fs.mkdirSync(archiveRoot, { recursive: true });
+    fs.writeFileSync(path.join(archiveRoot, 'helper-called.txt'), JSON.stringify({ archived: (items || []).length }), 'utf8');
+    return path.join(archiveRoot, 'helper-called.txt');
+  },
+};
+`,
+    'utf8',
+  );
+
+  const result = runResolveQueue([], {
+    MEDIA_BUGFIX_QUEUE_FILE: queueFile,
+    MEDIA_BUGFIX_ARCHIVE_DIR: archiveRoot,
+    RESOLVE_BUG_SCRIPT: resolveScript,
+    ARCHIVE_STORE_MODULE: stubPath,
+  });
+
+  assert.equal(result.status, 0);
+  assert.ok(existsSync(markerFile));
 });

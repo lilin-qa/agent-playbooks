@@ -21,6 +21,7 @@
 - 本地配置读取：`configs/zentao.local.json`
 - 核心脚本入口：`platforms/zentao/scripts/get-token.sh`
 - 真实敏感信息不进仓库，只保留 `configs/examples/zentao.example.json` 作为模板
+- `resolve` 备注说明文字默认使用中文；如果本次经过部署，还应写清楚已部署到哪几台机。详见 `references/resolve-comment-guidelines.md`
 
 ## 后续建议补充
 

@@ -1,8 +1,39 @@
 {
   "project": "os",
-  "defaultEnvironment": "test",
-  "buildCommand": "pnpm build",
-  "deployCommand": "bash scripts/deploy-os-test.sh",
-  "server": "os-test.example.com",
-  "notes": "Copy to configs/os.local.json and replace placeholders."
+  "businessOptions": [
+    { "key": "storage-space", "label": "存储空间" },
+    { "key": "hardware", "label": "自有硬件" },
+    { "key": "oppo", "label": "OPPO" }
+  ],
+  "sshUser": "root",
+  "bootstrap": {
+    "adminUser": "anna",
+    "adminPassword": "replace-with-local-secret",
+    "rootPassword": "replace-with-local-secret",
+    "enableRootLogin": true,
+    "ensureNginxDevMode": true
+  },
+  "businesses": {
+    "storage-space": {
+      "projectRoot": "/Users/your-name/Documents/projects/trim-inc/trim-dev",
+      "artifactPath": "apps/os/dist",
+      "targetDir": "/usr/trim/",
+      "releaseDir": "/usr/trim/www/",
+      "channels": {
+        "mainland": {
+          "buildCommand": "pnpm build --filter os",
+          "servers": [
+            "192.168.9.89"
+          ]
+        },
+        "international": {
+          "buildCommand": "VITE_OS_I18N=true pnpm build --filter os",
+          "servers": [
+            "192.168.9.27"
+          ]
+        }
+      }
+    }
+  },
+  "notes": "Copy to configs/os.local.json, configure businesses.<key>.channels.<channel>, and leave unconfigured businesses out until they are ready."
 }

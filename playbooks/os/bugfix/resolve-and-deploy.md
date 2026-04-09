@@ -1,26 +1,60 @@
 # OS Bugfix Resolve And Deploy
 
-适用于 `os` 业务的修 Bug 到部署闭环。
+适用于 `os` 业务的单 Bug 修复闭环。
 
-## 输入
+第一版先对齐 `media` 的使用心智，只保留最小可执行流程，不在这里展开复杂业务线的 QA / 产品 / 设计回转规则。
+
+## Inputs
 
 - 禅道 Bug ID
-- 目标环境，例如 `test` 或 `prod`
+- 业务 key，例如 `storage-space`
+- 目标渠道：`mainland` 或 `international`
 - 本次修复说明
+- 验证命令与验证结果摘要
 
-## 执行流程
+## Required Reads
 
-1. 读取 `configs/os.local.json` 获取部署参数
-2. 调用 `platforms/zentao/scripts/get-token.sh` 准备禅道认证
-3. 查询 Bug 当前状态与关键字段
-4. 完成代码修复、验证、构建
-5. 执行 `os` 业务对应的部署命令
-6. 验证服务是否正常
-7. 回填禅道处理结果和部署信息
+开始处理前至少读取：
 
-## 待补充
+- `platforms/zentao/references/overview.md`
+- `playbooks/os/deploy/overview.md`
+- `configs/os.local.json`
 
-- 具体构建命令
-- 具体部署脚本
-- smoke test 清单
-- 禅道备注模板
+## Flow
+
+1. 调用 `platforms/zentao/scripts/get-token.sh` 准备禅道认证
+2. 调用 `platforms/zentao/scripts/get-bug.sh --bug <id>` 查询 Bug 当前状态与关键字段
+3. 在业务源码仓库完成修复、验证、构建
+4. 等待人工确认后，调用 `bash playbooks/os/deploy/scripts/deploy.sh --business <business> --channel <mainland|international>`
+5. 部署后执行 smoke / 回归验证
+6. 等待人工确认后，调用 `bash playbooks/os/bugfix/scripts/resolve-and-archive.sh --business <business> ...`
+7. `resolve-and-archive.sh` 内部会显式调用 `platforms/zentao/scripts/resolve-bug.sh`，并把本次闭环归档写入 `.state/os/archive/YYYY/MM/DD/HHmmss-resolved.json`
+
+## Deploy Rule
+
+- 业务必须显式指定，不允许使用默认业务兜底
+- 当前用户交互层可以展示数字选项，但脚本层最终必须落到稳定 key，例如 `storage-space`
+- `mainland` 默认使用 `pnpm build --filter os`
+- `international` 默认使用 `VITE_OS_I18N=true pnpm build --filter os`
+- 具体命令与机器列表来自 `configs/os.local.json` 的 `businesses.<business>.channels.<channel>`
+- 不允许继续依赖仓库外脚本作为正式入口
+
+## Failure Handling
+
+- 某台机器 SSH 不通、bootstrap 失败或部署失败时，跳过该机器并继续后续机器
+- 部署摘要必须显式列出成功机器、失败机器、失败阶段、错误摘要
+- 部分机器失败不自动阻塞 Bug resolve，但在 resolve 前必须向人工明确暴露剩余风险
+
+## Archive Rule
+
+每次显式 resolve 成功后，都要把闭环结果写入 `.state/os/archive/`，至少包含：
+
+- Bug 基本信息
+- 渠道
+- 修复说明
+- 验证命令
+- 部署命令
+- 成功机器
+- 失败机器与失败阶段
+
+这样后续可以直接从 archive 统计工作量，而不依赖临时聊天记录。

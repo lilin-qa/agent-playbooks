@@ -1,0 +1,257 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const { mkdtempSync, writeFileSync, mkdirSync, readFileSync } = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+
+const repoRoot = path.resolve(__dirname, '..', '..', '..');
+const scriptPath = path.join(__dirname, 'deploy.sh');
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function mergeConfig(base, overrides) {
+  if (!isPlainObject(overrides)) {
+    return overrides === undefined ? base : overrides;
+  }
+
+  const result = { ...base };
+  for (const [key, value] of Object.entries(overrides)) {
+    if (isPlainObject(value) && isPlainObject(base[key])) {
+      result[key] = mergeConfig(base[key], value);
+      continue;
+    }
+    result[key] = value;
+  }
+  return result;
+}
+
+function makeConfig(overrides = {}) {
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-config-'));
+  const config = {
+    project: 'os',
+    sshUser: 'root',
+    businessOptions: [
+      { key: 'storage-space', label: '存储空间' },
+      { key: 'hardware', label: '自有硬件' },
+      { key: 'oppo', label: 'OPPO' },
+    ],
+    businesses: {
+      'storage-space': {
+        projectRoot: tempDir,
+        artifactPath: 'apps/os/dist',
+        targetDir: '/usr/trim/',
+        releaseDir: '/usr/trim/www/',
+        channels: {
+          mainland: {
+            buildCommand: 'echo build-mainland',
+            servers: ['server-main'],
+          },
+          international: {
+            buildCommand: 'VITE_OS_I18N=true echo build-international',
+            servers: ['server-intl-a', 'server-intl-b'],
+          },
+        },
+      },
+    },
+    bootstrap: {
+      adminUser: 'anna',
+      adminPassword: 'pass',
+      rootPassword: 'pass',
+      enableRootLogin: true,
+      ensureNginxDevMode: true,
+    },
+  };
+  const finalConfig = mergeConfig(config, overrides);
+  mkdirSync(path.join(tempDir, 'apps', 'os', 'dist'), { recursive: true });
+  const configPath = path.join(tempDir, 'os.local.json');
+  writeFileSync(configPath, JSON.stringify(finalConfig, null, 2));
+  return { configPath, cleanupDir: tempDir };
+}
+
+function runDeploy(args, env = {}) {
+  return spawnSync('bash', [scriptPath, ...args], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      ...env,
+    },
+  });
+}
+
+function writeExecutable(filePath, contents) {
+  writeFileSync(filePath, contents, { encoding: 'utf8', mode: 0o755 });
+}
+
+test('deploy requires --business', () => {
+  const { configPath } = makeConfig();
+  const result = runDeploy(['--channel', 'mainland', '--dry-run'], {
+    OS_CONFIG_FILE: configPath,
+  });
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /--business/);
+});
+
+test('dry run prints config summary for storage-space mainland', () => {
+  const { configPath } = makeConfig();
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland', '--dry-run'], {
+    OS_CONFIG_FILE: configPath,
+  });
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /business: storage-space/);
+  assert.match(result.stdout, /channel: mainland/);
+  assert.match(result.stdout, /buildCommand: echo build-mainland/);
+  assert.match(result.stdout, /servers \(\d+\):/);
+});
+
+test('international dry run keeps VITE_OS_I18N=true in build command', () => {
+  const { configPath } = makeConfig();
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'international', '--dry-run'], {
+    OS_CONFIG_FILE: configPath,
+  });
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /VITE_OS_I18N=true echo build-international/);
+});
+
+test('deploy rejects missing business config', () => {
+  const { configPath } = makeConfig();
+  const result = runDeploy(['--business', 'hardware', '--channel', 'mainland', '--dry-run'], {
+    OS_CONFIG_FILE: configPath,
+  });
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Missing business config: hardware/);
+});
+
+test('per-server failure summary continues after a failure', () => {
+  const { configPath } = makeConfig({
+    businesses: {
+      'storage-space': {
+        channels: {
+          mainland: {
+            buildCommand: 'echo build-mainland',
+            servers: ['good-server', 'bad-server'],
+          },
+        },
+      },
+    },
+  });
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland'], {
+    OS_CONFIG_FILE: configPath,
+    OS_FAIL_SERVERS: 'bad-server',
+    OS_FAIL_STAGE: 'preflight',
+    OS_PREFLIGHT_COMMAND: 'true',
+    OS_BOOTSTRAP_COMMAND: 'true',
+    OS_DEPLOY_COMMAND: 'true',
+  });
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /failures:\s*1/);
+  assert.match(result.stdout, /bad-server/);
+  assert.match(result.stdout, /preflight/);
+  assert.match(result.stdout, /successfully deployed servers:\s*1/);
+});
+
+test('hooked phases run in order and skip later phases for failed servers', () => {
+  const { configPath } = makeConfig({
+    businesses: {
+      'storage-space': {
+        channels: {
+          mainland: {
+            buildCommand: 'echo build-mainland',
+            servers: ['good-server', 'bad-server'],
+          },
+        },
+      },
+    },
+  });
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-hooks-'));
+  const phaseLog = path.join(tempDir, 'phases.log');
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland'], {
+    OS_CONFIG_FILE: configPath,
+    OS_PHASE_LOG: phaseLog,
+    OS_BUILD_STEP: 'printf "build\\n" >> "$OS_PHASE_LOG"',
+    OS_PREFLIGHT_COMMAND:
+      'printf "preflight:$SERVER\\n" >> "$OS_PHASE_LOG"; if [[ "$SERVER" == "bad-server" ]]; then exit 1; fi',
+    OS_BOOTSTRAP_COMMAND: 'printf "bootstrap:$SERVER\\n" >> "$OS_PHASE_LOG"',
+    OS_DEPLOY_COMMAND: 'printf "deploy:$SERVER\\n" >> "$OS_PHASE_LOG"',
+  });
+
+  assert.equal(result.status, 0);
+  const log = require('node:fs').readFileSync(phaseLog, 'utf8');
+  assert.match(log, /^build/m);
+  assert.match(log, /preflight:good-server/);
+  assert.match(log, /bootstrap:good-server/);
+  assert.match(log, /deploy:good-server/);
+  assert.match(log, /preflight:bad-server/);
+  assert.doesNotMatch(log, /bootstrap:bad-server/);
+  assert.doesNotMatch(log, /deploy:bad-server/);
+});
+
+test('default deploy path builds a shell-safe remote command', () => {
+  const { configPath } = makeConfig({
+    businesses: {
+      'storage-space': {
+        channels: {
+          international: {
+            buildCommand: 'echo build-international',
+            servers: ['intl-server'],
+          },
+        },
+      },
+    },
+  });
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-bin-'));
+  const binDir = path.join(tempDir, 'bin');
+  mkdirSync(binDir, { recursive: true });
+  const logPath = path.join(tempDir, 'remote.log');
+
+  writeExecutable(
+    path.join(binDir, 'sshpass'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == "-p" ]]; then
+  shift 2
+fi
+"$@"
+`,
+  );
+  writeExecutable(
+    path.join(binDir, 'scp'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+printf 'scp:%s\\n' "$*" >> "${logPath}"
+`,
+  );
+  writeExecutable(
+    path.join(binDir, 'ssh'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+printf 'ssh:%s\\n' "$*" >> "${logPath}"
+command="\${@: -1}"
+bash -n -c "$command"
+`,
+  );
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
+    OS_CONFIG_FILE: configPath,
+    OS_PREFLIGHT_COMMAND: 'true',
+    OS_BOOTSTRAP_COMMAND: 'true',
+    PATH: `${binDir}:${process.env.PATH}`,
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const log = readFileSync(logPath, 'utf8');
+  assert.match(log, /scp:/);
+  assert.match(log, /ssh:/);
+  assert.doesNotMatch(log, /'[^']+'\/\.'/);
+  assert.doesNotMatch(log, /unexpected EOF/);
+});

@@ -1,0 +1,4 @@
+interface:
+  display_name: "CPQ OS Bugfix"
+  short_description: "OS Bug 修复、验证、部署、归档与禅道回填审批流程"
+  default_prompt: "Use $cpq-os-bugfix to handle an os bug with verification evidence, repo-local deployment, state archiving, and human approval before deployment and ZenTao resolve."
