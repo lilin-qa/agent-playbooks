@@ -56,6 +56,12 @@ if [[ -z "$bug_id" ]]; then
   exit 1
 fi
 
+if [[ ! "$bug_id" =~ ^[0-9]+$ ]]; then
+  echo "Invalid bug id: $bug_id" >&2
+  echo "Replace placeholder values such as 'id' with the real numeric bug id." >&2
+  exit 1
+fi
+
 read_bug_details() {
   bash "$GET_BUG_SCRIPT" --bug "$bug_id"
 }
@@ -95,13 +101,14 @@ NODE
 }
 
 request_resolve() {
-  local current_token="$1"
-  local payload="$2"
+  local method="$1"
+  local current_token="$2"
+  local payload="$3"
   local body_file
   body_file="$(mktemp)"
   local status
   status="$(curl -sS -o "$body_file" -w "%{http_code}" \
-    -X PUT "$ZENTAO_URL/api.php/$ZENTAO_API_VERSION/bugs/$bug_id/resolve" \
+    -X "$method" "$ZENTAO_URL/api.php/$ZENTAO_API_VERSION/bugs/$bug_id/resolve" \
     -H "Token: $current_token" \
     -H "Content-Type: application/json" \
     -d "$payload")"
@@ -120,6 +127,12 @@ request_resolve() {
   if [[ "$status" -lt 200 || "$status" -ge 300 ]]; then
     echo "Failed to resolve bug $bug_id (HTTP $status)" >&2
     cat "$body_file" >&2
+    rm -f "$body_file"
+    exit 1
+  fi
+
+  if [[ ! -s "$body_file" ]]; then
+    echo "Empty response while resolving bug $bug_id with $method" >&2
     rm -f "$body_file"
     exit 1
   fi
@@ -143,11 +156,11 @@ fi
 
 eval "$(bash "$GET_TOKEN_SCRIPT")"
 
-if ! request_resolve "$ZENTAO_TOKEN" "$payload"; then
+if ! request_resolve "POST" "$ZENTAO_TOKEN" "$payload"; then
   if [[ "$?" -ne 10 ]]; then
     exit 1
   fi
 
   eval "$(bash "$GET_TOKEN_SCRIPT" --force-refresh)"
-  request_resolve "$ZENTAO_TOKEN" "$payload"
+  request_resolve "POST" "$ZENTAO_TOKEN" "$payload"
 fi

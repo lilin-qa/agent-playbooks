@@ -15,6 +15,8 @@ When the task involves any ZenTao read/write action, you MUST also use the globa
 
 For `https://zentao.teiron-inc.cn`, default to the v1 API unless the user explicitly asks to retry another version.
 
+When describing raw ZenTao endpoints in this workflow, treat `<id>` as a placeholder that must be replaced with the real numeric Bug ID. Do not handwrite literal paths such as `/bugs/id/resolve`.
+
 ## Repo Root
 
 Locate the repo root that contains these paths:

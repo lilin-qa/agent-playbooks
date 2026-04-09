@@ -9,6 +9,7 @@
 - 不允许把同一份构建产物同时部署到两个渠道
 - 渠道服务器列表属于本机私有配置，只放在 `configs/media.local.json`
 - Bug 回转规则也放在 `configs/media.local.json` 的 `bugResolution` 字段里
+- 本地批量修 Bug 的运行态放在 `.state/`，不进仓库
 
 ## Local Config
 
@@ -40,17 +41,10 @@
 - `rules`：按顺序匹配，命中第一条即决定回转人
 - `defaultAssignTo`：未命中任何规则时的默认回转目标，当前使用 `openedBy`
 
-当前推荐规则优先级：
-
-1. 标题包含 `用户反馈` 时，优先回给固定 QA
-2. 产品或设计提的非 UI 类型问题，回给固定 QA
-3. `ui补充` 和 `UI还原` 等 UI 类型问题，默认回给提单人
-4. 其他情况也默认回给提单人
-
 ## Workflow Split
 
 - `deploy/`：独立部署能力，不依赖 Bug
-- `bugfix/`：修 Bug 的流程编排，会复用 `deploy/`
+- `bugfix/`：修 Bug 的流程编排，默认走本地 queue 工作流
 
 ## Entrypoints
 
@@ -60,7 +54,16 @@
 bash playbooks/media/deploy/scripts/deploy.sh --channel mainland
 ```
 
-Bug 修复编排：
+日常 Bug 队列工作流：
+
+```bash
+bash playbooks/media/bugfix/scripts/queue-bug.sh --bug 1234 --fix-summary "修复说明"
+bash playbooks/media/bugfix/scripts/list-queue.sh --status ready
+bash playbooks/media/bugfix/scripts/deploy-queue.sh --dry-run
+bash playbooks/media/bugfix/scripts/resolve-queue.sh --dry-run
+```
+
+单 Bug 紧急直发：
 
 ```bash
 bash playbooks/media/bugfix/scripts/resolve-and-deploy.sh --bug 1234 --channel mainland

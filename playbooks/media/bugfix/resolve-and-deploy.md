@@ -1,30 +1,41 @@
 # Media Bugfix Resolve And Deploy
 
-适用于 `media` 业务的修 Bug 到部署闭环。
+`resolve-and-deploy.sh` 现在只作为紧急单的单 Bug 直发入口。
 
-## 输入
+## When To Use
+
+仅在以下场景使用：
+
+- 单个 Bug 需要立即部署
+- 不希望先进入本地队列
+- 你已经明确知道这次要走单单闭环，而不是批量处理
+
+日常默认流程请改用 `queue-workflow.md` 里的 queue 模式。
+
+## Inputs
 
 - 禅道 Bug ID
 - 目标渠道：`mainland` 或 `international`
-- 本次修复说明
+- 可选的 resolve 备注
 
-## 执行流程
+## Flow
 
-1. 调用 `platforms/zentao/scripts/get-token.sh` 准备禅道认证
-2. 查询 Bug 当前状态与关键字段
-3. 在业务源码仓库内完成代码修复和验证
-4. 调用 `playbooks/media/deploy/scripts/deploy.sh --channel <channel>` 执行对应渠道部署
-5. 验证服务是否正常
-6. 回填禅道处理结果和部署信息
+1. 查询 Bug 当前状态与关键字段
+2. 在业务源码仓库内完成代码修复和验证
+3. 调用 `playbooks/media/deploy/scripts/deploy.sh --channel <channel>` 执行单 Bug 对应渠道部署
+4. 验证服务是否正常
+5. 调用 `platforms/zentao/scripts/resolve-bug.sh` 回填禅道处理结果
 
-## Relationship With Deploy
+## Relationship With Queue Workflow
 
-`bugfix` 不维护自己的部署命令，而是复用 `deploy/` 目录下的独立部署脚本。
+批量场景请改用：
 
-这样可以支持两种场景：
+- `playbooks/media/bugfix/scripts/queue-bug.sh`
+- `playbooks/media/bugfix/scripts/list-queue.sh`
+- `playbooks/media/bugfix/scripts/deploy-queue.sh`
+- `playbooks/media/bugfix/scripts/resolve-queue.sh`
 
-- 单独部署，不碰禅道
-- 修复 Bug 后部署，并把结果回填到禅道
+这样可以先把同一时段处理完的单子放入本地池子，统一部署一次后再统一 resolve。
 
 ## Default Resolve Rule
 
@@ -33,9 +44,3 @@
 1. 若 `typeValueToLabelMap` 里存在映射，脚本先把 API 返回的 `Bug类型` 底层值归一化成业务标签
 2. `rules` 只按业务标签匹配，并按顺序命中第一条规则
 3. 若都未命中，则按 `defaultAssignTo` 兜底，当前默认回给提单人
-
-推荐配置优先级：
-
-1. 标题包含 `用户反馈` 时，优先回给 QA
-2. 产品或设计提的非 UI 类型问题，回给 QA
-3. `ui补充`、`UI还原` 等 UI 类型问题，直接回给提单人

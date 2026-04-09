@@ -28,6 +28,8 @@
 - 当前默认使用 API v1
 - token 获取入口：`POST /api.php/v1/tokens`
 - 业务请求头：`Token: <token>`
+- 对 `https://zentao.teiron-inc.cn` 的 Bug resolve，优先使用 `POST /api.php/v1/bugs/<id>/resolve`
+- 路径里的 `<id>` 是占位符，必须替换成真实数字 Bug ID，不能直接写成字面量 `id`
 
 ## Script Entrypoints
 
@@ -45,6 +47,7 @@
 ```bash
 eval "$(bash platforms/zentao/scripts/get-token.sh)"
 bash platforms/zentao/scripts/get-bug.sh --bug 1234
+bash platforms/zentao/scripts/resolve-bug.sh --bug 1234 --comment "已验证并修复"
 ```
 
 如果返回 `401`，平台脚本会尝试刷新 token 后重试一次。

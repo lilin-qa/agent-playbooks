@@ -25,6 +25,12 @@ if [[ -z "$bug_id" ]]; then
   exit 1
 fi
 
+if [[ ! "$bug_id" =~ ^[0-9]+$ ]]; then
+  echo "Invalid bug id: $bug_id" >&2
+  echo "Replace placeholder values such as 'id' with the real numeric bug id." >&2
+  exit 1
+fi
+
 request_bug() {
   local current_token="$1"
   local body_file
