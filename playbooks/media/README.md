@@ -9,31 +9,54 @@
 - 不允许把同一份构建产物同时部署到两个渠道
 - 渠道服务器列表属于本机私有配置，只放在 `configs/media.local.json`
 - Bug 回转规则也放在 `configs/media.local.json` 的 `bugResolution` 字段里
+- 若配置了 `businessOptions` / `businesses.<key>.scopeRoots`，它们只用于 AI 修 Bug 时缩小源码搜索范围，不改变部署粒度
 - 本地批量修 Bug 的运行态放在 `.state/`，不进仓库
 
 ## Local Config
 
-`configs/media.local.json` 使用公共字段加渠道映射：
+`configs/media.local.json` 使用 `workspace + deploy + bugResolution` 结构；可选的业务 scope 放在 `businessOptions` 和 `businesses`：
 
 ```json
 {
   "project": "media",
-  "projectRoot": "/path/to/media",
-  "sshUser": "root",
-  "targetDir": "/var/apps/trim.media/target/static",
-  "artifactPath": "apps/media-center/dist",
-  "channels": {
-    "mainland": {
-      "buildCommand": "pnpm build:mc:mainland",
-      "servers": ["192.168.9.167"]
-    },
-    "international": {
-      "buildCommand": "pnpm build:mc:international",
-      "servers": ["192.168.9.80", "192.168.9.239"]
+  "workspace": {
+    "root": "/path/to/media",
+    "artifactPath": "apps/media-center/dist"
+  },
+  "deploy": {
+    "sshUser": "root",
+    "targetDir": "/var/apps/trim.media/target/static",
+    "channels": {
+      "mainland": {
+        "buildCommand": "turbo run build --filter='media-center^...' && pnpm -F media-center build:mainland",
+        "servers": ["192.168.9.167"]
+      },
+      "international": {
+        "buildCommand": "turbo run build --filter='media-center^...' && pnpm -F media-center build:international",
+        "servers": ["192.168.9.80", "192.168.9.239"]
+      }
     }
   }
 }
 ```
+
+可选业务 scope 示例：
+
+```json
+{
+  "businessOptions": [
+    { "key": "media-library", "label": "媒体库" },
+    { "key": "player", "label": "播放器" }
+  ],
+  "businesses": {
+    "player": {
+      "scopeRoots": ["apps/media-center/src/player"]
+    }
+  }
+}
+```
+
+未配置 `businessOptions` / `businesses` 也不影响 deploy、queue deploy 或 resolve。
 
 `bugResolution` 用于默认回转策略：
 

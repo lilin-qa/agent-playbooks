@@ -58,17 +58,19 @@ function clean(value) {
 
 const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
 const channel = process.env.CHANNEL;
-const channelConfig = config.channels?.[channel];
+const workspace = config.workspace || {};
+const deploy = config.deploy || {};
+const channelConfig = deploy.channels?.[channel] || config.channels?.[channel];
 
 if (!channelConfig) {
   fail(`Unknown channel: ${channel}`);
 }
 
-const projectRoot = clean(config.projectRoot);
-const artifactPath = clean(channelConfig.artifactPath || config.artifactPath);
+const projectRoot = clean(workspace.root || config.projectRoot);
+const artifactPath = clean(workspace.artifactPath || channelConfig.artifactPath || config.artifactPath);
 const buildCommand = clean(channelConfig.buildCommand);
-const targetDir = clean(channelConfig.targetDir || config.targetDir);
-const sshUser = clean(channelConfig.sshUser || config.sshUser || 'root');
+const targetDir = clean(deploy.targetDir || channelConfig.targetDir || config.targetDir);
+const sshUser = clean(deploy.sshUser || channelConfig.sshUser || config.sshUser || 'root');
 const servers = Array.isArray(channelConfig.servers) ? channelConfig.servers.map(clean).filter(Boolean) : [];
 
 if (!projectRoot) fail('Missing required field: projectRoot');
@@ -97,6 +99,13 @@ while IFS= read -r server; do
   fi
 done <<< "$MEDIA_SERVERS"
 
+validate_build_command() {
+  if [[ "$MEDIA_BUILD_COMMAND" =~ ^pnpm[[:space:]]+build:mc: ]]; then
+    echo "unsafe buildCommand: use a direct media-center build command instead of pnpm build:mc:* wrappers" >&2
+    exit 1
+  fi
+}
+
 print_summary() {
   echo "Media deploy summary"
   echo "  channel: $channel"
@@ -111,6 +120,31 @@ print_summary() {
     echo "    - $server"
   done
 }
+
+validate_artifact_namespaces() {
+  local forbidden_namespace=""
+  case "$channel" in
+    mainland)
+      forbidden_namespace="international"
+      ;;
+    international)
+      forbidden_namespace="mainland"
+      ;;
+    *)
+      return 0
+      ;;
+  esac
+
+  local forbidden_matches
+  forbidden_matches="$(find "$source_dir" -type f -name "${forbidden_namespace}.json" -print 2>/dev/null || true)"
+  if [[ -n "$forbidden_matches" ]]; then
+    echo "forbidden locale namespace files found for ${channel}: ${forbidden_namespace}.json" >&2
+    printf '%s\n' "$forbidden_matches" >&2
+    exit 1
+  fi
+}
+
+validate_build_command
 
 print_summary
 
@@ -133,6 +167,8 @@ if [[ ! -d "$source_dir" ]]; then
   echo "Build artifact directory not found: $source_dir" >&2
   exit 1
 fi
+
+validate_artifact_namespaces
 
 temp_archive="/tmp/media-${channel}-dist-$(date +%s).tar.gz"
 trap 'rm -f "$temp_archive"' EXIT

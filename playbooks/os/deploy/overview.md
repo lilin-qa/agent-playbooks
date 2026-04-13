@@ -24,6 +24,17 @@ bash playbooks/os/deploy/scripts/deploy.sh --business storage-space --channel in
 
 但只有已在 `businesses.<key>` 下配置好的业务才能真正部署。未配置业务必须直接报错，不能猜默认业务。
 
+配置按职责分组：
+
+- `workspace.root`
+- `workspace.artifactPath`
+- `deploy.sshUser`
+- `deploy.targetDir`
+- `deploy.releaseDir`
+- `deploy.channels.<channel>.buildCommand`
+- `businesses.<business>.channels.<channel>.servers`
+- `businesses.<business>.scopeRoots`（给 Agent 缩小源码搜索范围，部署脚本本身不消费）
+
 ## Channel Model
 
 当前只支持两个渠道：
@@ -38,12 +49,12 @@ bash playbooks/os/deploy/scripts/deploy.sh --business storage-space --channel in
 脚本从 `configs/os.local.json` 读取：
 
 - `businessOptions`
-- `sshUser`
-- `businesses.<business>.projectRoot`
-- `businesses.<business>.artifactPath`
-- `businesses.<business>.targetDir`
-- `businesses.<business>.releaseDir`
-- `businesses.<business>.channels.<channel>.buildCommand`
+- `workspace.root`
+- `workspace.artifactPath`
+- `deploy.sshUser`
+- `deploy.targetDir`
+- `deploy.releaseDir`
+- `deploy.channels.<channel>.buildCommand`
 - `businesses.<business>.channels.<channel>.servers`
 - `bootstrap.adminUser`
 - `bootstrap.adminPassword`
@@ -52,6 +63,41 @@ bash playbooks/os/deploy/scripts/deploy.sh --business storage-space --channel in
 - `bootstrap.ensureNginxDevMode`
 
 这些都属于本地私有配置，不进 Git。
+
+推荐配置形态：
+
+```json
+{
+  "project": "os",
+  "workspace": {
+    "root": "/path/to/trim-dev",
+    "artifactPath": "apps/os/dist"
+  },
+  "deploy": {
+    "sshUser": "root",
+    "targetDir": "/usr/trim/",
+    "releaseDir": "/usr/trim/www/",
+    "channels": {
+      "mainland": {
+        "buildCommand": "pnpm build --filter os"
+      },
+      "international": {
+        "buildCommand": "VITE_OS_I18N=true pnpm build --filter os"
+      }
+    }
+  },
+  "businesses": {
+    "storage-space": {
+      "scopeRoots": ["apps/os/src/applications/Setting/StorageSpace"],
+      "channels": {
+        "mainland": {
+          "servers": ["192.168.9.89"]
+        }
+      }
+    }
+  }
+}
+```
 
 ## Deploy Stages
 

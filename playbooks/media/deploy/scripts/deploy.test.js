@@ -31,14 +31,18 @@ test('deploy rejects turbo wrapper build commands during dry run', () => {
   const projectRoot = makeTempDir('media-project-');
   const result = runDeploy(
     {
-      projectRoot,
-      sshUser: 'root',
-      targetDir: '/var/apps/trim.media/target/static',
-      artifactPath: 'apps/media-center/dist',
-      channels: {
-        mainland: {
-          buildCommand: 'pnpm build:mc:mainland',
-          servers: ['192.168.9.167'],
+      workspace: {
+        root: projectRoot,
+        artifactPath: 'apps/media-center/dist',
+      },
+      deploy: {
+        sshUser: 'root',
+        targetDir: '/var/apps/trim.media/target/static',
+        channels: {
+          mainland: {
+            buildCommand: 'pnpm build:mc:mainland',
+            servers: ['192.168.9.167'],
+          },
         },
       },
     },
@@ -55,15 +59,19 @@ test('deploy aborts when mainland build artifacts still contain international na
 
   const result = runDeploy(
     {
-      projectRoot,
-      sshUser: 'root',
-      targetDir: '/var/apps/trim.media/target/static',
-      artifactPath: 'apps/media-center/dist',
-      channels: {
-        mainland: {
-          buildCommand:
-            'mkdir -p apps/media-center/dist/locales/zh-CN && touch apps/media-center/dist/locales/zh-CN/international.json',
-          servers: ['192.168.9.167'],
+      workspace: {
+        root: projectRoot,
+        artifactPath: 'apps/media-center/dist',
+      },
+      deploy: {
+        sshUser: 'root',
+        targetDir: '/var/apps/trim.media/target/static',
+        channels: {
+          mainland: {
+            buildCommand:
+              'mkdir -p apps/media-center/dist/locales/zh-CN && touch apps/media-center/dist/locales/zh-CN/international.json',
+            servers: ['192.168.9.167'],
+          },
         },
       },
     },
@@ -72,4 +80,33 @@ test('deploy aborts when mainland build artifacts still contain international na
 
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /forbidden locale namespace files/i);
+});
+
+test('deploy accepts grouped config without business scopes during dry run', () => {
+  const projectRoot = makeTempDir('media-project-');
+  const result = runDeploy(
+    {
+      project: 'media',
+      workspace: {
+        root: projectRoot,
+        artifactPath: 'apps/media-center/dist',
+      },
+      deploy: {
+        sshUser: 'root',
+        targetDir: '/var/apps/trim.media/target/static',
+        channels: {
+          mainland: {
+            buildCommand: 'echo build-mainland',
+            servers: ['192.168.9.167'],
+          },
+        },
+      },
+    },
+    ['--channel', 'mainland', '--dry-run'],
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /projectRoot: .*media-project-/);
+  assert.match(result.stdout, /artifactPath: apps\/media-center\/dist/);
+  assert.match(result.stdout, /buildCommand: echo build-mainland/);
 });

@@ -32,7 +32,23 @@ function makeConfig(overrides = {}) {
   const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-config-'));
   const config = {
     project: 'os',
-    sshUser: 'root',
+    workspace: {
+      root: tempDir,
+      artifactPath: 'apps/os/dist',
+    },
+    deploy: {
+      sshUser: 'root',
+      targetDir: '/usr/trim/',
+      releaseDir: '/usr/trim/www/',
+      channels: {
+        mainland: {
+          buildCommand: 'echo build-mainland',
+        },
+        international: {
+          buildCommand: 'VITE_OS_I18N=true echo build-international',
+        },
+      },
+    },
     businessOptions: [
       { key: 'storage-space', label: '存储空间' },
       { key: 'hardware', label: '自有硬件' },
@@ -40,17 +56,12 @@ function makeConfig(overrides = {}) {
     ],
     businesses: {
       'storage-space': {
-        projectRoot: tempDir,
-        artifactPath: 'apps/os/dist',
-        targetDir: '/usr/trim/',
-        releaseDir: '/usr/trim/www/',
+        scopeRoots: ['apps/os/src/applications/Setting/StorageSpace'],
         channels: {
           mainland: {
-            buildCommand: 'echo build-mainland',
             servers: ['server-main'],
           },
           international: {
-            buildCommand: 'VITE_OS_I18N=true echo build-international',
             servers: ['server-intl-a', 'server-intl-b'],
           },
         },
@@ -135,7 +146,6 @@ test('per-server failure summary continues after a failure', () => {
       'storage-space': {
         channels: {
           mainland: {
-            buildCommand: 'echo build-mainland',
             servers: ['good-server', 'bad-server'],
           },
         },
@@ -165,7 +175,6 @@ test('hooked phases run in order and skip later phases for failed servers', () =
       'storage-space': {
         channels: {
           mainland: {
-            buildCommand: 'echo build-mainland',
             servers: ['good-server', 'bad-server'],
           },
         },
@@ -202,7 +211,6 @@ test('default deploy path builds a shell-safe remote command', () => {
       'storage-space': {
         channels: {
           international: {
-            buildCommand: 'echo build-international',
             servers: ['intl-server'],
           },
         },
@@ -254,4 +262,31 @@ bash -n -c "$command"
   assert.match(log, /ssh:/);
   assert.doesNotMatch(log, /'[^']+'\/\.'/);
   assert.doesNotMatch(log, /unexpected EOF/);
+});
+
+test('dry run uses project-level defaults and business-specific servers only', () => {
+  const { configPath } = makeConfig({
+    businesses: {
+      'storage-space': {
+        scopeRoots: ['apps/os/src/applications/Setting/StorageSpace'],
+        channels: {
+          mainland: {
+            servers: ['server-a', 'server-b'],
+          },
+        },
+      },
+    },
+  });
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland', '--dry-run'], {
+    OS_CONFIG_FILE: configPath,
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /projectRoot: .*os-deploy-config-/);
+  assert.match(result.stdout, /artifactPath: apps\/os\/dist/);
+  assert.match(result.stdout, /targetDir: \/usr\/trim\//);
+  assert.match(result.stdout, /releaseDir: \/usr\/trim\/www\//);
+  assert.match(result.stdout, /buildCommand: echo build-mainland/);
+  assert.match(result.stdout, /servers \(2\):/);
 });

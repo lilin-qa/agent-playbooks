@@ -73,6 +73,9 @@ const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
 const business = process.env.BUSINESS;
 const channel = process.env.CHANNEL;
 const businessConfig = config.businesses?.[business];
+const workspace = config.workspace || {};
+const deploy = config.deploy || {};
+const projectChannelConfig = deploy.channels?.[channel] || config.channels?.[channel];
 
 if (!Array.isArray(config.businessOptions) || config.businessOptions.length === 0) {
   fail('Missing required field: businessOptions');
@@ -98,18 +101,18 @@ if (!channelConfig) {
   fail(`Missing channel config for business: ${business} / ${channel}`);
 }
 
-const projectRoot = clean(channelConfig.projectRoot || businessConfig.projectRoot || config.projectRoot);
-const artifactPath = clean(channelConfig.artifactPath || businessConfig.artifactPath || config.artifactPath);
-const buildCommand = clean(channelConfig.buildCommand);
-const targetDir = clean(channelConfig.targetDir || businessConfig.targetDir || config.targetDir);
-const releaseDir = clean(channelConfig.releaseDir || businessConfig.releaseDir || config.releaseDir);
-const sshUser = clean(channelConfig.sshUser || businessConfig.sshUser || config.sshUser || 'root');
+const projectRoot = clean(workspace.root || config.projectRoot);
+const artifactPath = clean(workspace.artifactPath || config.artifactPath);
+const buildCommand = clean(projectChannelConfig?.buildCommand || channelConfig.buildCommand);
+const targetDir = clean(deploy.targetDir || config.targetDir);
+const releaseDir = clean(deploy.releaseDir || config.releaseDir);
+const sshUser = clean(deploy.sshUser || config.sshUser || 'root');
 const bootstrap = config.bootstrap || {};
-const adminUser = clean(channelConfig.adminUser || bootstrap.adminUser);
-const adminPassword = clean(channelConfig.adminPassword || bootstrap.adminPassword);
-const rootPassword = clean(channelConfig.rootPassword || bootstrap.rootPassword);
-const enableRootLogin = channelConfig.enableRootLogin ?? bootstrap.enableRootLogin ?? false;
-const ensureNginxDevMode = channelConfig.ensureNginxDevMode ?? bootstrap.ensureNginxDevMode ?? false;
+const adminUser = clean(bootstrap.adminUser);
+const adminPassword = clean(bootstrap.adminPassword);
+const rootPassword = clean(bootstrap.rootPassword);
+const enableRootLogin = bootstrap.enableRootLogin ?? false;
+const ensureNginxDevMode = bootstrap.ensureNginxDevMode ?? false;
 const servers = Array.isArray(channelConfig.servers)
   ? channelConfig.servers.map((entry) => clean(entry)).filter(Boolean)
   : [];

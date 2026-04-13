@@ -58,10 +58,11 @@ fi
 channels_json="$(CONFIG_FILE="$CONFIG_FILE" REQUESTED_CHANNEL="$channel" node <<'NODE'
 const fs = require('node:fs');
 const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
+const deploy = config.deploy || {};
 const requested = process.env.REQUESTED_CHANNEL || '';
 const supported = requested ? [requested] : ['mainland', 'international'];
 const deployable = supported.filter((name) => {
-  const servers = config.channels?.[name]?.servers;
+  const servers = deploy.channels?.[name]?.servers || config.channels?.[name]?.servers;
   return Array.isArray(servers) && servers.some((server) => String(server || '').trim());
 });
 process.stdout.write(JSON.stringify(deployable));

@@ -16,6 +16,7 @@
 
 - 禅道 Bug ID
 - 目标渠道：`mainland` 或 `international`
+- 可选业务 scope key（仅用于缩小源码排查范围，不参与部署）
 - 可选的 resolve 备注
 
 ## Flow
@@ -25,6 +26,8 @@
 3. 调用 `playbooks/media/deploy/scripts/deploy.sh --channel <channel>` 执行单 Bug 对应渠道部署
 4. 验证服务是否正常
 5. 调用 `platforms/zentao/scripts/resolve-bug.sh` 回填禅道处理结果
+
+若 `configs/media.local.json` 配置了 `businessOptions` / `businesses.<key>.scopeRoots`，修 Bug 时应优先从对应业务 scope 开始排查；但部署仍然只按 `channel` 执行，不新增 `business` 参数。
 
 ## Relationship With Queue Workflow
 

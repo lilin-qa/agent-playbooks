@@ -5,7 +5,23 @@
     { "key": "hardware", "label": "自有硬件" },
     { "key": "oppo", "label": "OPPO" }
   ],
-  "sshUser": "root",
+  "workspace": {
+    "root": "/Users/your-name/Documents/projects/trim-inc/trim-dev",
+    "artifactPath": "apps/os/dist"
+  },
+  "deploy": {
+    "sshUser": "root",
+    "targetDir": "/usr/trim/",
+    "releaseDir": "/usr/trim/www/",
+    "channels": {
+      "mainland": {
+        "buildCommand": "pnpm build --filter os"
+      },
+      "international": {
+        "buildCommand": "VITE_OS_I18N=true pnpm build --filter os"
+      }
+    }
+  },
   "bootstrap": {
     "adminUser": "anna",
     "adminPassword": "replace-with-local-secret",
@@ -15,19 +31,16 @@
   },
   "businesses": {
     "storage-space": {
-      "projectRoot": "/Users/your-name/Documents/projects/trim-inc/trim-dev",
-      "artifactPath": "apps/os/dist",
-      "targetDir": "/usr/trim/",
-      "releaseDir": "/usr/trim/www/",
+      "scopeRoots": [
+        "apps/os/src/applications/Setting/StorageSpace"
+      ],
       "channels": {
         "mainland": {
-          "buildCommand": "pnpm build --filter os",
           "servers": [
             "192.168.9.89"
           ]
         },
         "international": {
-          "buildCommand": "VITE_OS_I18N=true pnpm build --filter os",
           "servers": [
             "192.168.9.27"
           ]
@@ -35,5 +48,5 @@
       }
     }
   },
-  "notes": "Copy to configs/os.local.json, configure businesses.<key>.channels.<channel>, and leave unconfigured businesses out until they are ready."
+  "notes": "Copy to configs/os.local.json, configure workspace + deploy + bootstrap + businesses, and leave unconfigured businesses out until they are ready."
 }

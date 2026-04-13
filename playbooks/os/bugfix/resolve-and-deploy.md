@@ -36,7 +36,10 @@
 - 当前用户交互层可以展示数字选项，但脚本层最终必须落到稳定 key，例如 `storage-space`
 - `mainland` 默认使用 `pnpm build --filter os`
 - `international` 默认使用 `VITE_OS_I18N=true pnpm build --filter os`
-- 具体命令与机器列表来自 `configs/os.local.json` 的 `businesses.<business>.channels.<channel>`
+- 构建命令来自 `configs/os.local.json` 的 `deploy.channels.<channel>.buildCommand`
+- 目标机器列表来自 `configs/os.local.json` 的 `businesses.<business>.channels.<channel>.servers`
+- 源码根目录与产物目录分别来自 `configs/os.local.json` 的 `workspace.root` 与 `workspace.artifactPath`
+- 如果 `businesses.<business>.scopeRoots` 已配置，源码排查与修复优先从这些目录开始，再按实际依赖扩散
 - 不允许继续依赖仓库外脚本作为正式入口
 
 ## Failure Handling

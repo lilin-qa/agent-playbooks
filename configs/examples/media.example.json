@@ -1,21 +1,41 @@
 {
   "project": "media",
-  "projectRoot": "/Users/your-name/Documents/projects/trim-inc/media",
-  "sshUser": "root",
-  "targetDir": "/var/apps/trim.media/target/static",
-  "artifactPath": "apps/media-center/dist",
-  "channels": {
-    "mainland": {
-      "buildCommand": "pnpm build:mc:mainland",
-      "servers": [
-        "192.168.9.167"
+  "workspace": {
+    "root": "/Users/your-name/Documents/projects/trim-inc/media",
+    "artifactPath": "apps/media-center/dist"
+  },
+  "deploy": {
+    "sshUser": "root",
+    "targetDir": "/var/apps/trim.media/target/static",
+    "channels": {
+      "mainland": {
+        "buildCommand": "turbo run build --filter='media-center^...' && pnpm -F media-center build:mainland",
+        "servers": [
+          "192.168.9.167"
+        ]
+      },
+      "international": {
+        "buildCommand": "turbo run build --filter='media-center^...' && pnpm -F media-center build:international",
+        "servers": [
+          "192.168.9.80",
+          "192.168.9.239"
+        ]
+      }
+    }
+  },
+  "businessOptions": [
+    { "key": "media-library", "label": "媒体库" },
+    { "key": "player", "label": "播放器" }
+  ],
+  "businesses": {
+    "media-library": {
+      "scopeRoots": [
+        "apps/media-center/src/pages/library"
       ]
     },
-    "international": {
-      "buildCommand": "pnpm build:mc:international",
-      "servers": [
-        "192.168.9.80",
-        "192.168.9.239"
+    "player": {
+      "scopeRoots": [
+        "apps/media-center/src/player"
       ]
     }
   },
@@ -57,5 +77,5 @@
       }
     ]
   },
-  "notes": "Copy to configs/media.local.json and replace placeholders."
+  "notes": "Copy to configs/media.local.json and replace placeholders. businessOptions/businesses are optional and only narrow AI bugfix code search; deploy still works when they are omitted."
 }

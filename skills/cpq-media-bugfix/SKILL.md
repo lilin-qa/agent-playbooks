@@ -61,16 +61,18 @@ Do not run `playbooks/media/bugfix/scripts/resolve-and-deploy.sh` end-to-end whe
 
 ## Workflow
 
-1. Read the required files and extract the Bug ID, target channel, and success criteria.
+1. Read the required files and extract the Bug ID, target channel, any clear business scope hint, and success criteria.
 2. Load the global `zentao-api` skill, then prepare ZenTao auth by reusing `platforms/zentao/scripts/get-token.sh`.
 3. Query the Bug and summarize the key fields: title, type, status, openedBy, assignedTo.
 4. Move to the business source repo and implement the fix there.
-5. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
-6. Stop and present a deploy approval summary.
-7. Only after explicit human confirmation, deploy with `playbooks/media/deploy/scripts/deploy.sh --channel <channel>`.
-8. Verify after deployment.
-9. Stop and present a resolve approval summary.
-10. Only after explicit human confirmation, resolve the Bug with `platforms/zentao/scripts/resolve-bug.sh` or an equivalent explicit resolve step.
+5. If `configs/media.local.json` defines `businesses.<key>.scopeRoots` and the current Bug can be tied to one of those business scopes, start code search and inspection from that scope before expanding to the full repo.
+6. If multiple business scopes are configured and the current Bug is still ambiguous, ask the human to choose from the ordered `businessOptions` list if narrowing the search space would materially help.
+7. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
+8. Stop and present a deploy approval summary.
+9. Only after explicit human confirmation, deploy with `playbooks/media/deploy/scripts/deploy.sh --channel <channel>`.
+10. Verify after deployment.
+11. Stop and present a resolve approval summary.
+12. Only after explicit human confirmation, resolve the Bug with `platforms/zentao/scripts/resolve-bug.sh` or an equivalent explicit resolve step.
 
 ## Approval Gates
 
@@ -108,6 +110,7 @@ Wait for explicit human approval. No approval means no resolve.
 - If deployment happened, do not write only `mainland` / `international` in the ZenTao `resolve` comment. Write the exact machine list that received the deployment.
 - When describing deployment targets in the ZenTao `resolve` comment, do not use “服务器”. Use “机” or “设备”.
 - If a command fails or validation is incomplete, stop and report the actual state.
+- Media deploy remains channel-based even if `businessOptions` or `businesses` are configured; do not invent a `--business` deploy parameter.
 - Do not push page-specific presentation logic into shared formatters, utilities, or hooks unless you can justify that the behavior is correct for every caller.
 - Do not expand shared-module responsibilities just to land a quick fix; prefer the narrowest low-coupling change near the affected UI or rendering boundary.
 - If the user raises coupling or layering concerns, restate the revised implementation approach before continuing.

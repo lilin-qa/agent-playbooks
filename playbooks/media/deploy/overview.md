@@ -9,7 +9,8 @@
   - `mainland`
   - `international`
 - 一次执行只能部署一个渠道
-- 渠道对应的构建命令和服务器列表来自 `configs/media.local.json`
+- 渠道对应的构建命令和服务器列表来自 `configs/media.local.json` 的 `deploy.channels`
+- 若配置了 `businessOptions` / `businesses.<key>.scopeRoots`，它们仅用于 AI 修 Bug 的代码搜索范围，部署脚本不消费
 
 ## Entrypoint
 
@@ -27,11 +28,11 @@ bash playbooks/media/deploy/scripts/deploy.sh --channel international --dry-run
 
 脚本从 `configs/media.local.json` 读取：
 
-- `projectRoot`
-- `artifactPath`
-- `targetDir`
-- `sshUser`
-- `channels.<channel>.buildCommand`
-- `channels.<channel>.servers`
+- `workspace.root`
+- `workspace.artifactPath`
+- `deploy.targetDir`
+- `deploy.sshUser`
+- `deploy.channels.<channel>.buildCommand`
+- `deploy.channels.<channel>.servers`
 
 这些都属于个人本地配置，不进 Git。

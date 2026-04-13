@@ -23,7 +23,9 @@ const fs = require('fs');
 const configPath = process.env.CONFIG_FILE;
 const channel = process.env.CHANNEL;
 const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-const servers = Array.isArray(config.channels?.[channel]?.servers) ? config.channels[channel].servers : [];
+const deploy = config.deploy || {};
+const channelConfig = deploy.channels?.[channel] || config.channels?.[channel];
+const servers = Array.isArray(channelConfig?.servers) ? channelConfig.servers : [];
 process.stdout.write(servers.join(', '));
 NODE
 }
