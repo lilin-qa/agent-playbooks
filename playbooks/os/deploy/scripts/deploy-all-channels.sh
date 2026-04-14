@@ -34,7 +34,7 @@ function fail(message) {
 function clean(value) {
   if (typeof value !== 'string') return '';
   const trimmed = value.trim();
-  if (!trimmed || trimmed === 'fill-me') return '';
+  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
   return trimmed;
 }
 
@@ -64,5 +64,46 @@ NODE
 
 validate_business
 
-bash "$DEPLOY_SCRIPT" --business "$business" --channel mainland
-bash "$DEPLOY_SCRIPT" --business "$business" --channel international
+list_deployable_channels() {
+  BUSINESS="$business" CONFIG_FILE="$CONFIG_FILE" node <<'NODE'
+const fs = require('node:fs');
+
+function clean(value) {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
+  return trimmed;
+}
+
+const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
+const business = clean(process.env.BUSINESS);
+const businessConfig = config.businesses?.[business];
+const supportedChannels = ['mainland', 'international'];
+
+for (const channel of supportedChannels) {
+  const servers = businessConfig?.channels?.[channel]?.servers;
+  const deployable = Array.isArray(servers)
+    && servers.some((server) => clean(server));
+
+  if (deployable) {
+    process.stdout.write(`${channel}\n`);
+  }
+}
+NODE
+}
+
+deployable_channels=()
+while IFS= read -r deploy_channel; do
+  if [[ -n "$deploy_channel" ]]; then
+    deployable_channels+=("$deploy_channel")
+  fi
+done < <(list_deployable_channels)
+
+if [[ ${#deployable_channels[@]} -eq 0 ]]; then
+  echo "No deployable channels configured for business: $business"
+  exit 0
+fi
+
+for deploy_channel in "${deployable_channels[@]}"; do
+  bash "$DEPLOY_SCRIPT" --business "$business" --channel "$deploy_channel"
+done

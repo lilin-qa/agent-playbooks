@@ -52,7 +52,7 @@ function fail(message) {
 function clean(value) {
   if (typeof value !== 'string') return '';
   const trimmed = value.trim();
-  if (!trimmed || trimmed === 'fill-me') return '';
+  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
   return trimmed;
 }
 

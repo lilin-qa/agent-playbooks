@@ -65,7 +65,7 @@ function fail(message) {
 function clean(value) {
   if (typeof value !== 'string') return '';
   const trimmed = value.trim();
-  if (!trimmed || trimmed === 'fill-me') return '';
+  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
   return trimmed;
 }
 
@@ -153,6 +153,7 @@ done <<< "$OS_SERVERS"
 
 source_dir="$OS_PROJECT_ROOT/$OS_ARTIFACT_PATH"
 temp_archive=""
+local_release_signature=""
 
 print_summary() {
   echo "OS deploy summary"
@@ -212,6 +213,13 @@ if [[ ! -d "$source_dir" ]]; then
   echo "Build artifact directory not found: $source_dir" >&2
   exit 1
 fi
+
+if [[ ! -f "$source_dir/index.html" ]]; then
+  echo "Build artifact entrypoint not found: $source_dir/index.html" >&2
+  exit 1
+fi
+
+local_release_signature="$(cksum "$source_dir/index.html" | awk '{print $1 ":" $2}')"
 
 ensure_archive() {
   if [[ -n "${OS_DEPLOY_COMMAND:-}" ]]; then
@@ -280,6 +288,17 @@ run_scp_command() {
   scp -o StrictHostKeyChecking=no -o ConnectTimeout="${OS_SSH_CONNECT_TIMEOUT:-5}" "$source" "$destination"
 }
 
+run_root_command() {
+  local server="$1"
+  local command="$2"
+
+  if [[ -z "${OS_ROOT_PASSWORD:-}" ]]; then
+    return 1
+  fi
+
+  run_ssh_command "$OS_SSH_USER" "$OS_ROOT_PASSWORD" "$server" "$command"
+}
+
 preflight_server() {
   local server="$1"
   if run_server_hook "${OS_PREFLIGHT_COMMAND:-}" "$server"; then
@@ -290,12 +309,16 @@ preflight_server() {
 
   ssh-keygen -R "$server" >/dev/null 2>&1 || true
 
+  if run_root_command "$server" "echo preflight-ok" >/dev/null; then
+    return 0
+  fi
+
   if [[ -n "${OS_BOOTSTRAP_ADMIN_USER:-}" && -n "${OS_BOOTSTRAP_ADMIN_PASSWORD:-}" ]]; then
     run_ssh_command "$OS_BOOTSTRAP_ADMIN_USER" "$OS_BOOTSTRAP_ADMIN_PASSWORD" "$server" "echo preflight-ok" >/dev/null
     return $?
   fi
 
-  run_ssh_command "$OS_SSH_USER" "${OS_ROOT_PASSWORD:-}" "$server" "echo preflight-ok" >/dev/null
+  return 1
 }
 
 bootstrap_server() {
@@ -310,20 +333,28 @@ bootstrap_server() {
     return 0
   fi
 
-  run_ssh_command "$OS_BOOTSTRAP_ADMIN_USER" "$OS_BOOTSTRAP_ADMIN_PASSWORD" "$server" "echo '$OS_BOOTSTRAP_ADMIN_PASSWORD' | sudo -S bash -lc 'echo \"root:$OS_ROOT_PASSWORD\" | chpasswd'"
+  if run_root_command "$server" "echo root login successful" >/dev/null; then
+    return 0
+  fi
+
+  if ! run_ssh_command "$OS_BOOTSTRAP_ADMIN_USER" "$OS_BOOTSTRAP_ADMIN_PASSWORD" "$server" "echo '$OS_BOOTSTRAP_ADMIN_PASSWORD' | sudo -S bash -lc 'echo \"root:$OS_ROOT_PASSWORD\" | chpasswd'"; then
+    return 1
+  fi
 
   if [[ "${OS_ENSURE_NGINX_DEV_MODE:-false}" == "true" ]]; then
-    run_ssh_command "$OS_BOOTSTRAP_ADMIN_USER" "$OS_BOOTSTRAP_ADMIN_PASSWORD" "$server" "echo '$OS_BOOTSTRAP_ADMIN_PASSWORD' | sudo -S bash -lc '
+    if ! run_ssh_command "$OS_BOOTSTRAP_ADMIN_USER" "$OS_BOOTSTRAP_ADMIN_PASSWORD" "$server" "echo '$OS_BOOTSTRAP_ADMIN_PASSWORD' | sudo -S bash -lc '
       if ! grep -q \"NGXMODE=dev\" /etc/systemd/system/trim_nginx.service; then
         sed -i \"/\\[Service\\]/a Environment='\''NGXMODE=dev'\''\" /etc/systemd/system/trim_nginx.service
       fi
       systemctl daemon-reload
       systemctl restart trim_nginx.service
-    '"
+    '"; then
+      return 1
+    fi
   fi
 
   if [[ "${OS_ENABLE_ROOT_LOGIN:-false}" == "true" ]]; then
-    run_ssh_command "$OS_BOOTSTRAP_ADMIN_USER" "$OS_BOOTSTRAP_ADMIN_PASSWORD" "$server" "echo '$OS_BOOTSTRAP_ADMIN_PASSWORD' | sudo -S bash -lc '
+    if ! run_ssh_command "$OS_BOOTSTRAP_ADMIN_USER" "$OS_BOOTSTRAP_ADMIN_PASSWORD" "$server" "echo '$OS_BOOTSTRAP_ADMIN_PASSWORD' | sudo -S bash -lc '
       cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
       sed -i \"s/.*PasswordAuthentication.*/PasswordAuthentication yes/g\" /etc/ssh/sshd_config
       sed -i \"s/.*PermitRootLogin.*/PermitRootLogin yes/g\" /etc/ssh/sshd_config
@@ -334,11 +365,17 @@ bootstrap_server() {
         echo \"PermitRootLogin yes\" >> /etc/ssh/sshd_config
       fi
       systemctl restart sshd.service || systemctl restart ssh.service
-    '"
+    '"; then
+      return 1
+    fi
   fi
 
   sleep 2
-  run_ssh_command "$OS_SSH_USER" "$OS_ROOT_PASSWORD" "$server" "echo root login successful" >/dev/null
+  if ! run_ssh_command "$OS_SSH_USER" "$OS_ROOT_PASSWORD" "$server" "echo root login successful" >/dev/null; then
+    return 1
+  fi
+
+  return 0
 }
 
 deploy_server() {
@@ -349,14 +386,43 @@ deploy_server() {
     return 1
   fi
 
-  ensure_archive
+  if ! ensure_archive; then
+    return 1
+  fi
 
   local remote_archive="/tmp/$(basename "$temp_archive")"
   local artifact_name
   artifact_name="$(basename "$source_dir")"
 
-  run_scp_command "${OS_ROOT_PASSWORD:-}" "$temp_archive" "$OS_SSH_USER@$server:$remote_archive"
-  run_ssh_command "$OS_SSH_USER" "${OS_ROOT_PASSWORD:-}" "$server" "mkdir -p '$OS_TARGET_DIR' '$OS_RELEASE_DIR' && cd '$OS_TARGET_DIR' && rm -rf '$artifact_name' && tar --warning=no-unknown-keyword -xzf '$remote_archive' && cp -R '$artifact_name/.' '$OS_RELEASE_DIR' && rm -rf '$artifact_name' '$remote_archive'"
+  if ! run_scp_command "${OS_ROOT_PASSWORD:-}" "$temp_archive" "$OS_SSH_USER@$server:$remote_archive"; then
+    return 1
+  fi
+
+  if ! run_ssh_command "$OS_SSH_USER" "${OS_ROOT_PASSWORD:-}" "$server" "mkdir -p '$OS_TARGET_DIR' '$OS_RELEASE_DIR' && cd '$OS_TARGET_DIR' && rm -rf '$artifact_name' && tar --warning=no-unknown-keyword -xzf '$remote_archive' && cp -R '$artifact_name/.' '$OS_RELEASE_DIR' && rm -rf '$artifact_name' '$remote_archive'"; then
+    return 1
+  fi
+
+  return 0
+}
+
+verify_server() {
+  local server="$1"
+  if run_server_hook "${OS_VERIFY_COMMAND:-}" "$server"; then
+    return 0
+  elif [[ -n "${OS_VERIFY_COMMAND:-}" ]]; then
+    return 1
+  fi
+
+  local remote_signature
+  if ! remote_signature="$(run_ssh_command "$OS_SSH_USER" "${OS_ROOT_PASSWORD:-}" "$server" "cksum '$OS_RELEASE_DIR/index.html' | awk '{print \$1 \":\" \$2}'")"; then
+    return 1
+  fi
+
+  if [[ "$remote_signature" != "$local_release_signature" ]]; then
+    return 1
+  fi
+
+  return 0
 }
 
 success_servers=()
@@ -384,6 +450,11 @@ for server in "${servers[@]}"; do
     continue
   fi
 
+  if ! verify_server "$server"; then
+    failed_entries+=("$server|verify|release signature mismatch")
+    continue
+  fi
+
   success_servers+=("$server")
 done
 
@@ -395,6 +466,7 @@ if [[ ${#failed_entries[@]} -gt 0 ]]; then
     IFS='|' read -r srv stage reason <<< "$entry"
     echo "    - $srv ($stage): $reason"
   done
+  exit 1
 fi
 
 exit 0

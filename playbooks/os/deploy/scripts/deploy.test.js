@@ -30,6 +30,7 @@ function mergeConfig(base, overrides) {
 
 function makeConfig(overrides = {}) {
   const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-config-'));
+  const distDir = path.join(tempDir, 'apps', 'os', 'dist');
   const config = {
     project: 'os',
     workspace: {
@@ -76,7 +77,13 @@ function makeConfig(overrides = {}) {
     },
   };
   const finalConfig = mergeConfig(config, overrides);
-  mkdirSync(path.join(tempDir, 'apps', 'os', 'dist'), { recursive: true });
+  mkdirSync(path.join(distDir, 'assets'), { recursive: true });
+  writeFileSync(
+    path.join(distDir, 'index.html'),
+    '<!doctype html><html><body><script src="/assets/index-test.js"></script></body></html>',
+    'utf8',
+  );
+  writeFileSync(path.join(distDir, 'assets', 'index-test.js'), 'console.log("test build");\n', 'utf8');
   const configPath = path.join(tempDir, 'os.local.json');
   writeFileSync(configPath, JSON.stringify(finalConfig, null, 2));
   return { configPath, cleanupDir: tempDir };
@@ -160,9 +167,10 @@ test('per-server failure summary continues after a failure', () => {
     OS_PREFLIGHT_COMMAND: 'true',
     OS_BOOTSTRAP_COMMAND: 'true',
     OS_DEPLOY_COMMAND: 'true',
+    OS_VERIFY_COMMAND: 'true',
   });
 
-  assert.equal(result.status, 0);
+  assert.notEqual(result.status, 0);
   assert.match(result.stdout, /failures:\s*1/);
   assert.match(result.stdout, /bad-server/);
   assert.match(result.stdout, /preflight/);
@@ -192,17 +200,257 @@ test('hooked phases run in order and skip later phases for failed servers', () =
       'printf "preflight:$SERVER\\n" >> "$OS_PHASE_LOG"; if [[ "$SERVER" == "bad-server" ]]; then exit 1; fi',
     OS_BOOTSTRAP_COMMAND: 'printf "bootstrap:$SERVER\\n" >> "$OS_PHASE_LOG"',
     OS_DEPLOY_COMMAND: 'printf "deploy:$SERVER\\n" >> "$OS_PHASE_LOG"',
+    OS_VERIFY_COMMAND: 'printf "verify:$SERVER\\n" >> "$OS_PHASE_LOG"',
   });
 
-  assert.equal(result.status, 0);
+  assert.notEqual(result.status, 0);
   const log = require('node:fs').readFileSync(phaseLog, 'utf8');
   assert.match(log, /^build/m);
   assert.match(log, /preflight:good-server/);
   assert.match(log, /bootstrap:good-server/);
   assert.match(log, /deploy:good-server/);
+  assert.match(log, /verify:good-server/);
   assert.match(log, /preflight:bad-server/);
   assert.doesNotMatch(log, /bootstrap:bad-server/);
   assert.doesNotMatch(log, /deploy:bad-server/);
+  assert.doesNotMatch(log, /verify:bad-server/);
+});
+
+test('bootstrap failures are reported instead of being masked by later success', () => {
+  const { configPath } = makeConfig({
+    bootstrap: {
+      adminUser: 'anna',
+      adminPassword: 'pass',
+      rootPassword: 'pass',
+      enableRootLogin: false,
+      ensureNginxDevMode: false,
+    },
+    businesses: {
+      'storage-space': {
+        channels: {
+          international: {
+            servers: ['intl-server'],
+          },
+        },
+      },
+    },
+  });
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-bootstrap-fail-'));
+  const binDir = path.join(tempDir, 'bin');
+  mkdirSync(binDir, { recursive: true });
+  const logPath = path.join(tempDir, 'phases.log');
+
+  writeExecutable(
+    path.join(binDir, 'sshpass'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == "-p" ]]; then
+  shift 2
+fi
+"$@"
+`,
+  );
+  writeExecutable(
+    path.join(binDir, 'ssh'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+command="\${@: -1}"
+printf 'ssh:%s\\n' "$command" >> "${logPath}"
+if [[ "$*" == *'root@intl-server'* ]]; then
+  exit 1
+fi
+if [[ "$command" == *'chpasswd'* ]]; then
+  exit 1
+fi
+`,
+  );
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
+    OS_CONFIG_FILE: configPath,
+    OS_PREFLIGHT_COMMAND: 'true',
+    OS_DEPLOY_COMMAND: 'printf "deploy:$SERVER\\n" >> "$OS_PHASE_LOG"',
+    OS_PHASE_LOG: logPath,
+    PATH: `${binDir}:${process.env.PATH}`,
+  });
+
+  assert.notEqual(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /successfully deployed servers:\s*0/);
+  assert.match(result.stdout, /failures:\s*1/);
+  assert.match(result.stdout, /intl-server \(bootstrap\): command failed/);
+  const log = readFileSync(logPath, 'utf8');
+  assert.match(log, /chpasswd/);
+  assert.doesNotMatch(log, /deploy:intl-server/);
+});
+
+test('preflight and bootstrap prefer root when root login already works', () => {
+  const { configPath } = makeConfig({
+    businesses: {
+      'storage-space': {
+        channels: {
+          international: {
+            servers: ['intl-server'],
+          },
+        },
+      },
+    },
+  });
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-root-first-'));
+  const binDir = path.join(tempDir, 'bin');
+  mkdirSync(binDir, { recursive: true });
+  const logPath = path.join(tempDir, 'remote.log');
+
+  writeExecutable(
+    path.join(binDir, 'sshpass'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == "-p" ]]; then
+  shift 2
+fi
+"$@"
+`,
+  );
+  writeExecutable(
+    path.join(binDir, 'ssh'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\\n' "$*" >> "${logPath}"
+if [[ "$*" == *'anna@intl-server'* ]]; then
+  exit 97
+fi
+`,
+  );
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
+    OS_CONFIG_FILE: configPath,
+    OS_DEPLOY_COMMAND: 'true',
+    OS_VERIFY_COMMAND: 'true',
+    PATH: `${binDir}:${process.env.PATH}`,
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const log = readFileSync(logPath, 'utf8');
+  assert.match(log, /root@intl-server echo preflight-ok/);
+  assert.match(log, /root@intl-server echo root login successful/);
+  assert.doesNotMatch(log, /anna@intl-server/);
+});
+
+test('deploy copy failures are reported instead of being masked by later success', () => {
+  const { configPath } = makeConfig({
+    businesses: {
+      'storage-space': {
+        channels: {
+          international: {
+            servers: ['intl-server'],
+          },
+        },
+      },
+    },
+  });
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-copy-fail-'));
+  const binDir = path.join(tempDir, 'bin');
+  mkdirSync(binDir, { recursive: true });
+  const logPath = path.join(tempDir, 'remote.log');
+
+  writeExecutable(
+    path.join(binDir, 'sshpass'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == "-p" ]]; then
+  shift 2
+fi
+"$@"
+`,
+  );
+  writeExecutable(
+    path.join(binDir, 'scp'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+printf 'scp:%s\\n' "$*" >> "${logPath}"
+exit 1
+`,
+  );
+  writeExecutable(
+    path.join(binDir, 'ssh'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+printf 'ssh:%s\\n' "$*" >> "${logPath}"
+`,
+  );
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
+    OS_CONFIG_FILE: configPath,
+    OS_PREFLIGHT_COMMAND: 'true',
+    OS_BOOTSTRAP_COMMAND: 'true',
+    PATH: `${binDir}:${process.env.PATH}`,
+  });
+
+  assert.notEqual(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /successfully deployed servers:\s*0/);
+  assert.match(result.stdout, /failures:\s*1/);
+  assert.match(result.stdout, /intl-server \(deploy\): command failed/);
+  const log = readFileSync(logPath, 'utf8');
+  assert.match(log, /scp:/);
+});
+
+test('remote index mismatch is reported as a verify failure', () => {
+  const { configPath } = makeConfig({
+    businesses: {
+      'storage-space': {
+        channels: {
+          international: {
+            servers: ['intl-server'],
+          },
+        },
+      },
+    },
+  });
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-verify-fail-'));
+  const binDir = path.join(tempDir, 'bin');
+  mkdirSync(binDir, { recursive: true });
+  const logPath = path.join(tempDir, 'remote.log');
+
+  writeExecutable(
+    path.join(binDir, 'sshpass'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == "-p" ]]; then
+  shift 2
+fi
+"$@"
+`,
+  );
+  writeExecutable(
+    path.join(binDir, 'scp'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+printf 'scp:%s\\n' "$*" >> "${logPath}"
+`,
+  );
+  writeExecutable(
+    path.join(binDir, 'ssh'),
+    `#!/usr/bin/env bash
+set -euo pipefail
+command="\${@: -1}"
+printf 'ssh:%s\\n' "$command" >> "${logPath}"
+if [[ "$command" == *"cksum '/usr/trim/www/index.html'"* ]]; then
+  printf '123 456 /usr/trim/www/index.html\\n'
+fi
+`,
+  );
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
+    OS_CONFIG_FILE: configPath,
+    OS_PREFLIGHT_COMMAND: 'true',
+    OS_BOOTSTRAP_COMMAND: 'true',
+    PATH: `${binDir}:${process.env.PATH}`,
+  });
+
+  assert.notEqual(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /successfully deployed servers:\s*0/);
+  assert.match(result.stdout, /failures:\s*1/);
+  assert.match(result.stdout, /intl-server \(verify\): release signature mismatch/);
+  const log = readFileSync(logPath, 'utf8');
+  assert.match(log, /cksum '\/usr\/trim\/www\/+index.html'/);
 });
 
 test('default deploy path builds a shell-safe remote command', () => {
@@ -253,6 +501,7 @@ bash -n -c "$command"
     OS_CONFIG_FILE: configPath,
     OS_PREFLIGHT_COMMAND: 'true',
     OS_BOOTSTRAP_COMMAND: 'true',
+    OS_VERIFY_COMMAND: 'true',
     PATH: `${binDir}:${process.env.PATH}`,
   });
 
@@ -289,4 +538,28 @@ test('dry run uses project-level defaults and business-specific servers only', (
   assert.match(result.stdout, /releaseDir: \/usr\/trim\/www\//);
   assert.match(result.stdout, /buildCommand: echo build-mainland/);
   assert.match(result.stdout, /servers \(2\):/);
+});
+
+test('dry run ignores server entries commented with double slash', () => {
+  const { configPath } = makeConfig({
+    businesses: {
+      'storage-space': {
+        channels: {
+          mainland: {
+            servers: ['//server-commented-a', 'server-live', '  //server-commented-b  '],
+          },
+        },
+      },
+    },
+  });
+
+  const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland', '--dry-run'], {
+    OS_CONFIG_FILE: configPath,
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /servers \(1\):/);
+  assert.match(result.stdout, /server-live/);
+  assert.doesNotMatch(result.stdout, /server-commented-a/);
+  assert.doesNotMatch(result.stdout, /server-commented-b/);
 });

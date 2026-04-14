@@ -102,6 +102,89 @@ test('deploy-all-channels runs mainland then international for a valid business'
   );
 });
 
+test('deploy-all-channels skips channels without configured servers', () => {
+  const tempDir = makeTempDir('os-deploy-all-skip-empty-');
+  const configFile = writeConfig(tempDir, {
+    ...makeOsConfig(),
+    businesses: {
+      'storage-space': {
+        channels: {
+          mainland: { servers: ['server-main'] },
+          international: { servers: [] },
+        },
+      },
+    },
+  });
+  const logFile = path.join(tempDir, 'deploy.log');
+  const deployScript = writeFakeDeployScript(tempDir);
+
+  const result = runDeployAllChannels(['storage-space'], {
+    OS_CONFIG_FILE: configFile,
+    OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
+    OS_DEPLOY_LOG: logFile,
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const log = readFileSync(logFile, 'utf8');
+  assert.match(log, /--business storage-space --channel mainland/);
+  assert.doesNotMatch(log, /--business storage-space --channel international/);
+});
+
+test('deploy-all-channels skips channels that are not configured', () => {
+  const tempDir = makeTempDir('os-deploy-all-skip-missing-');
+  const configFile = writeConfig(tempDir, {
+    ...makeOsConfig(),
+    businesses: {
+      'storage-space': {
+        channels: {
+          mainland: { servers: ['server-main'] },
+        },
+      },
+    },
+  });
+  const logFile = path.join(tempDir, 'deploy.log');
+  const deployScript = writeFakeDeployScript(tempDir);
+
+  const result = runDeployAllChannels(['storage-space'], {
+    OS_CONFIG_FILE: configFile,
+    OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
+    OS_DEPLOY_LOG: logFile,
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const log = readFileSync(logFile, 'utf8');
+  assert.match(log, /--business storage-space --channel mainland/);
+  assert.doesNotMatch(log, /--business storage-space --channel international/);
+});
+
+test('deploy-all-channels skips channels whose servers are all commented out', () => {
+  const tempDir = makeTempDir('os-deploy-all-skip-commented-');
+  const configFile = writeConfig(tempDir, {
+    ...makeOsConfig(),
+    businesses: {
+      'storage-space': {
+        channels: {
+          mainland: { servers: ['//server-main'] },
+          international: { servers: ['server-intl'] },
+        },
+      },
+    },
+  });
+  const logFile = path.join(tempDir, 'deploy.log');
+  const deployScript = writeFakeDeployScript(tempDir);
+
+  const result = runDeployAllChannels(['storage-space'], {
+    OS_CONFIG_FILE: configFile,
+    OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
+    OS_DEPLOY_LOG: logFile,
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const log = readFileSync(logFile, 'utf8');
+  assert.doesNotMatch(log, /--business storage-space --channel mainland/);
+  assert.match(log, /--business storage-space --channel international/);
+});
+
 test('deploy-all-channels stops before international when mainland fails', () => {
   const tempDir = makeTempDir('os-deploy-all-fail-');
   const configFile = writeConfig(tempDir, makeOsConfig());

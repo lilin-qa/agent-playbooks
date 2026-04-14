@@ -110,3 +110,32 @@ test('deploy accepts grouped config without business scopes during dry run', () 
   assert.match(result.stdout, /artifactPath: apps\/media-center\/dist/);
   assert.match(result.stdout, /buildCommand: echo build-mainland/);
 });
+
+test('deploy dry run ignores server entries commented with double slash', () => {
+  const projectRoot = makeTempDir('media-project-');
+  const result = runDeploy(
+    {
+      project: 'media',
+      workspace: {
+        root: projectRoot,
+        artifactPath: 'apps/media-center/dist',
+      },
+      deploy: {
+        sshUser: 'root',
+        targetDir: '/var/apps/trim.media/target/static',
+        channels: {
+          mainland: {
+            buildCommand: 'echo build-mainland',
+            servers: ['//192.168.9.22', '192.168.9.239', '  //192.168.9.89  '],
+          },
+        },
+      },
+    },
+    ['--channel', 'mainland', '--dry-run'],
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /192\.168\.9\.239/);
+  assert.doesNotMatch(result.stdout, /192\.168\.9\.22/);
+  assert.doesNotMatch(result.stdout, /192\.168\.9\.89/);
+});
