@@ -1,0 +1,16 @@
+{
+  "name": "agent-playbooks",
+  "description": "chengpeiquan's agent playbooks.",
+  "version": "0.1.0",
+  "author": "chengpeiquan <chengpeiquan@chengpeiquan.com>",
+  "scripts": {
+    "deploy:mc": "bash playbooks/media/deploy/scripts/deploy-all-channels.sh",
+    "deploy:os": "bash playbooks/os/deploy/scripts/deploy-all-channels.sh"
+  },
+  "keywords": [
+    "agent",
+    "playbooks"
+  ],
+  "license": "MIT",
+  "packageManager": "pnpm@10.15.1"
+}
