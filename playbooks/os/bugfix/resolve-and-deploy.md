@@ -30,6 +30,8 @@
 6. 等待人工确认后，调用 `bash playbooks/os/bugfix/scripts/resolve-and-archive.sh --business <business> ...`
 7. `resolve-and-archive.sh` 内部会显式调用 `platforms/zentao/scripts/resolve-bug.sh`，并把本次闭环归档写入 `.state/os/archive/YYYY/MM/DD/HHmmss-resolved.json`
 
+使用 `$cpq-os-bugfix` 时，只有 resolve 成功且 archive 文件实际落地后，才算闭环完成。不能接受“禅道已 resolve，但没有 archive”的结束状态。
+
 ## Deploy Rule
 
 - 业务必须显式指定，不允许使用默认业务兜底
@@ -61,3 +63,5 @@
 - 失败机器与失败阶段
 
 这样后续可以直接从 archive 统计工作量，而不依赖临时聊天记录。
+
+对于 `$cpq-os-bugfix`，archive 不是附加材料，而是完成态的一部分。

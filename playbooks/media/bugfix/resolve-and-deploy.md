@@ -1,6 +1,6 @@
 # Media Bugfix Resolve And Deploy
 
-`resolve-and-deploy.sh` 现在只作为紧急单的单 Bug 直发入口。
+`resolve-and-deploy.sh` 现在只作为低层手工场景下的单 Bug 直发入口，不属于 `$cpq-media-bugfix` 的日常闭环。
 
 ## When To Use
 
@@ -10,7 +10,7 @@
 - 不希望先进入本地队列
 - 你已经明确知道这次要走单单闭环，而不是批量处理
 
-日常默认流程请改用 `queue-workflow.md` 里的 queue 模式。
+日常默认流程请改用 `queue-workflow.md` 里的 queue 模式。只要是通过 `$cpq-media-bugfix` 处理，就应先入 queue，再批量 deploy / resolve。
 
 ## Inputs
 
@@ -38,7 +38,7 @@
 - `playbooks/media/bugfix/scripts/deploy-queue.sh`
 - `playbooks/media/bugfix/scripts/resolve-queue.sh`
 
-这样可以先把同一时段处理完的单子放入本地池子，统一部署一次后再统一 resolve。
+这样可以先把同一时段处理完的单子放入本地池子，统一部署一次后再统一 resolve。即使禅道标题里带有 `【国际化】` 这类前缀，也不要把它当成只发国际版的依据；queue deploy 默认仍按配置里的可部署渠道集合执行。
 
 ## Default Resolve Rule
 

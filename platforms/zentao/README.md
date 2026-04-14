@@ -23,6 +23,8 @@
 
 `configs/zentao.local.json` 本身就是本地缓存载体。首次通过账号密码拿到 token 后，脚本会把 token 回写到这个文件里，后续继续复用。
 
+当前仓库不会预判 token 的失效时间，因为本地没有缓存 expiry / ttl 一类字段。
+
 ## API Convention
 
 - 当前默认使用 API v1
@@ -50,4 +52,4 @@ bash platforms/zentao/scripts/get-bug.sh --bug 1234
 bash platforms/zentao/scripts/resolve-bug.sh --bug 1234 --comment "已验证并修复"
 ```
 
-如果返回 `401`，平台脚本会尝试刷新 token 后重试一次。
+当前脚本只在收到 `401` 后尝试刷新 token 并重试一次，不会提前做无感续期，因为仓库当前没有稳定的过期时间元数据可用。

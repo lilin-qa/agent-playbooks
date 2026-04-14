@@ -9,6 +9,8 @@ description: Use when handling an os business Bug through the local agent-playbo
 
 Use this skill to run the `os` Bug 修复闭环 against the local `agent-playbooks` repo without inventing a parallel workflow.
 
+For this skill, a Bug is not complete until `resolve-and-archive.sh` has both resolved the Bug and produced the `.state/os/archive/...-resolved.json` record for later statistics.
+
 Treat deploy and ZenTao resolve as sensitive operations. You MUST stop for human confirmation before each one.
 
 When the task involves any ZenTao read/write action, you MUST also use the global `zentao-api` skill. Do not rely on this repo's playbook alone for API version, auth, endpoint selection, or write-operation rules.
@@ -74,7 +76,7 @@ Do not reimplement these flows unless the existing script is clearly missing a r
 9. Only after explicit human confirmation, deploy with `playbooks/os/deploy/scripts/deploy.sh --business <business> --channel <channel>`.
 10. Verify after deployment and record successful servers, failed servers, failure stages, and remaining risks.
 11. Stop and present a resolve approval summary.
-12. Only after explicit human confirmation, resolve and archive with `playbooks/os/bugfix/scripts/resolve-and-archive.sh --business <business>` or an equivalent explicit resolve + archive step.
+12. Only after explicit human confirmation, resolve and archive with `playbooks/os/bugfix/scripts/resolve-and-archive.sh --business <business>` or an equivalent explicit resolve + archive step. Treat the archive file as a required completion artifact, not optional bookkeeping.
 
 ## OS-Specific Notes
 
@@ -88,6 +90,7 @@ Do not reimplement these flows unless the existing script is clearly missing a r
 - Every completed Bug must produce an archive entry under `.state/os/archive/YYYY/MM/DD/HHmmss-resolved.json`.
 - The archive record must preserve debugging workload, not just the final success state. Include verification commands, deploy command, successful servers, failed servers, and failure reasons.
 - `playbooks/os/bugfix/scripts/resolve-and-archive.sh` already wraps `platforms/zentao/scripts/resolve-bug.sh`. Do not describe it as a pre-step before a second separate resolve command.
+- A Bug that resolved in ZenTao but did not leave the archive file is still incomplete for this skill.
 
 ## Approval Gates
 
@@ -134,6 +137,7 @@ Do not describe resolve as the automatic next step. You must stop after presenti
 - Do not collapse the flow into “fix -> deploy -> resolve” in one uninterrupted answer. The approval gates are part of the workflow, not optional narration.
 - Do not write the ZenTao `resolve` comment in English. Explanatory wording must be Chinese, while technical terms may stay in English.
 - Do not skip `.state` archive logging for completed Bugs.
+- Do not report an OS Bug as complete until the `.state/os/archive/...-resolved.json` file has been produced.
 - Do not use the repo-external OS deploy script as the final deploy step.
 - Do not guess the business when the prompt is ambiguous. Stop and let the human choose from the configured ordered list.
 - If deployment happened, do not write only the channel name in the ZenTao `resolve` comment. Write the exact machine list that received the deployment.

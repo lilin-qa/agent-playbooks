@@ -73,7 +73,9 @@ bug_json="$(bash "$GET_BUG_SCRIPT" --bug "$bug_id")"
 bug_title="$(BUG_JSON="$bug_json" node <<'NODE'
 const raw = process.env.BUG_JSON || '{}';
 const data = JSON.parse(raw);
-process.stdout.write(data.title || data.data?.title || `Bug ${data.id || ''}`);
+const title = String(data.title || data.data?.title || `Bug ${data.id || ''}`);
+const normalizedTitle = title.replace(/^(?:【[^】]*】\s*)+/, '').trim();
+process.stdout.write(normalizedTitle || title);
 NODE
 )"
 

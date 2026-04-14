@@ -99,3 +99,22 @@ test('queue-bug upserts the queue item and prints a summary', () => {
   assert.deepEqual(queue.items[0].verifyResults, ['pass: unit test', 'pass: lint']);
   assert.equal(queue.items[0].resolveCommentDraft, 'ready to resolve after deploy');
 });
+
+test('queue-bug strips decorative leading bracket prefixes from stored titles', () => {
+  const tempDir = makeTempDir('queue-bug-prefix-');
+  const queueFile = path.join(tempDir, 'bugfix-queue.local.json');
+  const fakeGetBug = writeFakeGetBugScript(tempDir, '【影视】【国际化】播放器卡死');
+
+  const result = runQueueBug(
+    ['--bug', '1234'],
+    {
+      MEDIA_BUGFIX_QUEUE_FILE: queueFile,
+      GET_BUG_SCRIPT: fakeGetBug,
+    }
+  );
+
+  assert.equal(result.status, 0);
+
+  const queue = JSON.parse(readFileSync(queueFile, 'utf8'));
+  assert.equal(queue.items[0].title, '播放器卡死');
+});

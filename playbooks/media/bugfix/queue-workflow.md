@@ -2,6 +2,8 @@
 
 适用于 `media` 业务日常批量修 Bug 的默认工作流。
 
+如果是通过 `$cpq-media-bugfix` 处理 Bug，queue 模式就是唯一常规路径：先入队，再批量 deploy，再批量 resolve。不要跳过 queue 直接走单 Bug deploy / resolve。
+
 ## Runtime State
 
 本地运行态使用隐藏目录 `.state/`，当前包含：
@@ -17,7 +19,7 @@
 - `deployed`：对应渠道已部署完成，等待统一 resolve
 - `resolved`：已从活跃队列移出，并写入归档目录
 
-队列内部还会使用 `deployLock` 和 `resolveLock` 做批处理保护，避免同一批条目被并发重复处理。已成功 resolve 的条目不会继续留在活跃队列里，而是按批次归档。部署阶段默认尝试所有有服务器配置的渠道，失败只会提示，不阻塞后续关单。
+队列内部还会使用 `deployLock` 和 `resolveLock` 做批处理保护，避免同一批条目被并发重复处理。已成功 resolve 的条目不会继续留在活跃队列里，而是按批次归档。部署阶段默认尝试所有有服务器配置的渠道，失败只会提示，不阻塞后续关单。像 `【国际化】` 这样的禅道标题前缀只当作阅读噪音，不作为部署渠道判断依据。
 
 ## Default Flow
 

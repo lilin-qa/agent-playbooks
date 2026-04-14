@@ -10,6 +10,7 @@
 - 渠道服务器列表属于本机私有配置，只放在 `configs/media.local.json`
 - Bug 回转规则也放在 `configs/media.local.json` 的 `bugResolution` 字段里
 - 若配置了 `businessOptions` / `businesses.<key>.scopeRoots`，它们只用于 AI 修 Bug 时缩小源码搜索范围，不改变部署粒度
+- 禅道标题前缀如 `【国际化】`、`【影视】` 只用于阅读，不作为部署渠道选择依据
 - 本地批量修 Bug 的运行态放在 `.state/`，不进仓库
 
 ## Local Config
@@ -67,7 +68,7 @@
 ## Workflow Split
 
 - `deploy/`：独立部署能力，不依赖 Bug
-- `bugfix/`：修 Bug 的流程编排，默认走本地 queue 工作流
+- `bugfix/`：修 Bug 的流程编排，默认走本地 queue 工作流；通过 `$cpq-media-bugfix` 时，queue 是唯一常规闭环路径
 
 ## Entrypoints
 
@@ -91,3 +92,8 @@ bash playbooks/media/bugfix/scripts/resolve-queue.sh --dry-run
 ```bash
 bash playbooks/media/bugfix/scripts/resolve-and-deploy.sh --bug 1234 --channel mainland
 ```
+
+说明：
+
+- 上面的单 Bug 直发入口保留给手工低层操作，不是 `$cpq-media-bugfix` 的日常路径
+- 通过 `$cpq-media-bugfix` 处理时，应先 `queue-bug.sh`，再 `deploy-queue.sh`，最后 `resolve-queue.sh`
