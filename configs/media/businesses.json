@@ -2,10 +2,101 @@
   "$schema": "../schemas/media/businesses.schema.json",
   "items": [
     {
+      "key": "entry",
+      "label": "入口与登录",
+      "scopeRoots": [
+        "apps/media-center/src/pages/welcome",
+        "apps/media-center/src/pages/login",
+        "apps/media-center/src/pages/oauth"
+      ]
+    },
+    {
+      "key": "init",
+      "label": "初始化",
+      "scopeRoots": [
+        "apps/media-center/src/pages/init"
+      ]
+    },
+    {
+      "key": "media-library",
+      "label": "媒体库",
+      "scopeRoots": [
+        "apps/media-center/src/pages/index/library",
+        "apps/media-center/src/pages/index/library-files",
+        "apps/media-center/src/pages/settings/library",
+        "apps/media-center/src/modals/CreateMediaLibraryModal",
+        "apps/media-center/src/modals/EditMediaLibraryPosterModal",
+        "apps/media-center/src/modals/SortMediaLibraryModal"
+      ]
+    },
+    {
+      "key": "metadata",
+      "label": "元数据",
+      "scopeRoots": [
+        "apps/media-center/src/modals/EditItemMetadataModal",
+        "apps/media-center/src/modals/EditPersonMetadataModal",
+        "apps/media-center/src/modals/ScrapVideoModal",
+        "apps/media-center/src/modals/ManagePersonModal"
+      ]
+    },
+    {
+      "key": "subtitle",
+      "label": "字幕",
+      "scopeRoots": [
+        "apps/media-center/src/modals/AddSubtitleBySearchModal",
+        "apps/media-center/src/components/SubtitleManager",
+        "apps/media-center/src/player/plugins/subtitle"
+      ]
+    },
+    {
       "key": "player",
       "label": "播放器",
       "scopeRoots": [
+        "apps/media-center/src/pages/video",
         "apps/media-center/src/player"
+      ]
+    },
+    {
+      "key": "users",
+      "label": "用户管理",
+      "scopeRoots": [
+        "apps/media-center/src/pages/settings/users"
+      ]
+    },
+    {
+      "key": "server",
+      "label": "服务设置",
+      "scopeRoots": [
+        "apps/media-center/src/pages/settings/server"
+      ]
+    },
+    {
+      "key": "details",
+      "label": "详情页",
+      "scopeRoots": [
+        "apps/media-center/src/pages/index/folder",
+        "apps/media-center/src/pages/index/movie",
+        "apps/media-center/src/pages/index/person",
+        "apps/media-center/src/pages/index/tv",
+        "apps/media-center/src/modals/ManageVersionsModal",
+        "apps/media-center/src/modals/ManageEpisodesModal",
+        "apps/media-center/src/modals/StreamDetailsModal"
+      ]
+    },
+    {
+      "key": "settings",
+      "label": "通用设置",
+      "scopeRoots": [
+        "apps/media-center/src/pages/settings",
+        "apps/media-center/src/modals/AboutMediaModal",
+        "apps/media-center/src/modals/CleanUselessModal"
+      ]
+    },
+    {
+      "key": "browse",
+      "label": "首页与列表",
+      "scopeRoots": [
+        "apps/media-center/src/pages/index"
       ]
     }
   ]
