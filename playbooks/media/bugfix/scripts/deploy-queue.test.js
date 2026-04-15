@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync, chmodSync, readFileSync } = require('node:fs');
+const { mkdtempSync, writeFileSync, chmodSync, readFileSync, mkdirSync } = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -27,21 +27,60 @@ ${body}
   return filePath;
 }
 
-function writeMediaConfig(dir, channels) {
-  const filePath = path.join(dir, 'media.local.json');
-  writeFileSync(filePath, JSON.stringify({
+function mergeConfig(base, overrides) {
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+    return overrides === undefined ? base : overrides;
+  }
+
+  const result = { ...base };
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value && typeof value === 'object' && !Array.isArray(value) && result[key] && typeof result[key] === 'object' && !Array.isArray(result[key])) {
+      result[key] = mergeConfig(result[key], value);
+      continue;
+    }
+    result[key] = value;
+  }
+  return result;
+}
+
+function writeMediaConfig(dir, channels, overrides = {}) {
+  const configDir = path.join(dir, 'config', 'media');
+  mkdirSync(configDir, { recursive: true });
+  const normalizedChannels = {};
+  for (const [channel, channelConfig] of Object.entries(channels)) {
+    normalizedChannels[channel] = {
+      buildCommand: `echo build-${channel}`,
+      ...channelConfig,
+    };
+  }
+  const indexConfig = mergeConfig({
     project: 'media',
     workspace: {
       root: '/tmp/media',
       artifactPath: 'apps/media-center/dist',
     },
-    deploy: {
-      sshUser: 'root',
-      targetDir: '/var/apps/trim.media/target/static',
-      channels,
+    includes: {
+      deploy: './deploy.json',
+      businesses: './businesses.json',
+      auth: './auth.local.json',
     },
-  }, null, 2));
-  return filePath;
+  }, overrides.index || {});
+  const deployConfig = mergeConfig({
+    targetDir: '/var/apps/trim.media/target/static',
+    channels: normalizedChannels,
+  }, overrides.deploy || {});
+  const authConfig = mergeConfig({
+    sshUser: 'root',
+  }, overrides.auth || {});
+  const businessesConfig = mergeConfig({
+    items: [],
+  }, overrides.businesses || {});
+
+  writeFileSync(path.join(configDir, 'index.json'), JSON.stringify(indexConfig, null, 2));
+  writeFileSync(path.join(configDir, 'deploy.json'), JSON.stringify(deployConfig, null, 2));
+  writeFileSync(path.join(configDir, 'auth.local.json'), JSON.stringify(authConfig, null, 2));
+  writeFileSync(path.join(configDir, 'businesses.json'), JSON.stringify(businessesConfig, null, 2));
+  return configDir;
 }
 
 function makeQueueFile() {
@@ -82,7 +121,7 @@ test('deploy-queue shows an approval summary during dry run', () => {
   const queueFile = makeQueueFile();
   const tempDir = makeTempDir('deploy-script-');
   const deployScript = writeFakeDeployScript(tempDir);
-  const configFile = writeMediaConfig(tempDir, {
+  const configDir = writeMediaConfig(tempDir, {
     mainland: { servers: ['192.168.9.1'] },
     international: { servers: ['192.168.9.2'] },
   });
@@ -100,7 +139,7 @@ test('deploy-queue shows an approval summary during dry run', () => {
   const result = runDeployQueue(['--dry-run'], {
     MEDIA_BUGFIX_QUEUE_FILE: queueFile,
     MEDIA_DEPLOY_SCRIPT: deployScript,
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
   });
 
   assert.equal(result.status, 0);
@@ -117,7 +156,7 @@ test('deploy-queue skips channels without servers and still marks bugs deployed'
   const queueFile = makeQueueFile();
   const tempDir = makeTempDir('deploy-script-');
   const deployScript = writeFakeDeployScript(tempDir);
-  const configFile = writeMediaConfig(tempDir, {
+  const configDir = writeMediaConfig(tempDir, {
     mainland: { servers: ['192.168.9.1'] },
     international: { servers: [] },
   });
@@ -126,7 +165,7 @@ test('deploy-queue skips channels without servers and still marks bugs deployed'
   const result = runDeployQueue([], {
     MEDIA_BUGFIX_QUEUE_FILE: queueFile,
     MEDIA_DEPLOY_SCRIPT: deployScript,
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
   });
 
   assert.equal(result.status, 0);
@@ -156,7 +195,7 @@ test('deploy-queue continues when one channel fails and still marks bugs deploye
   const queueFile = makeQueueFile();
   const tempDir = makeTempDir('deploy-script-');
   const deployScript = writeFakeDeployScript(tempDir, 'if [[ "$*" == *"international"* ]]; then echo "deploy failed" >&2\nexit 1\nfi\necho "fake deploy $*"');
-  const configFile = writeMediaConfig(tempDir, {
+  const configDir = writeMediaConfig(tempDir, {
     mainland: { servers: ['192.168.9.1'] },
     international: { servers: ['192.168.9.2'] },
   });
@@ -165,7 +204,7 @@ test('deploy-queue continues when one channel fails and still marks bugs deploye
   const result = runDeployQueue([], {
     MEDIA_BUGFIX_QUEUE_FILE: queueFile,
     MEDIA_DEPLOY_SCRIPT: deployScript,
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
   });
 
   assert.equal(result.status, 0);
@@ -183,36 +222,30 @@ test('deploy-queue ignores optional business scope config when discovering deplo
   const queueFile = makeQueueFile();
   const tempDir = makeTempDir('deploy-script-');
   const deployScript = writeFakeDeployScript(tempDir);
-  const configFile = path.join(tempDir, 'media.local.json');
-  writeFileSync(configFile, JSON.stringify({
-    project: 'media',
-    workspace: {
-      root: '/tmp/media',
-      artifactPath: 'apps/media-center/dist',
+  const configDir = writeMediaConfig(
+    tempDir,
+    {
+      mainland: { servers: ['192.168.9.1'] },
+      international: { servers: [] },
     },
-    deploy: {
-      sshUser: 'root',
-      targetDir: '/var/apps/trim.media/target/static',
-      channels: {
-        mainland: { servers: ['192.168.9.1'] },
-        international: { servers: [] },
+    {
+      businesses: {
+        items: [
+          {
+            key: 'player',
+            label: '播放器',
+            scopeRoots: ['apps/media-center/src/player'],
+          },
+        ],
       },
     },
-    businessOptions: [
-      { key: 'player', label: '播放器' },
-    ],
-    businesses: {
-      player: {
-        scopeRoots: ['apps/media-center/src/player'],
-      },
-    },
-  }, null, 2));
+  );
   queueStore.upsertItem({ bugId: 320, title: 'Scoped bug' }, queueFile);
 
   const result = runDeployQueue(['--dry-run'], {
     MEDIA_BUGFIX_QUEUE_FILE: queueFile,
     MEDIA_DEPLOY_SCRIPT: deployScript,
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
   });
 
   assert.equal(result.status, 0, result.stderr || result.stdout);

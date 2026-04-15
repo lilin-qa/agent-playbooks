@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
 QUEUE_STORE_MODULE="$ROOT_DIR/playbooks/media/bugfix/lib/queue-store.js"
 DEPLOY_SCRIPT="${MEDIA_DEPLOY_SCRIPT:-$ROOT_DIR/playbooks/media/deploy/scripts/deploy.sh}"
-CONFIG_FILE="${MEDIA_CONFIG_FILE:-$ROOT_DIR/configs/media.local.json}"
+CONFIG_DIR="${MEDIA_CONFIG_DIR:-$ROOT_DIR/configs/media}"
 channel=""
 dry_run=0
 
@@ -55,15 +55,27 @@ if [[ "$ready_count" == "0" ]]; then
   exit 1
 fi
 
-channels_json="$(CONFIG_FILE="$CONFIG_FILE" REQUESTED_CHANNEL="$channel" node <<'NODE'
-const fs = require('node:fs');
-const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
+channels_json="$(CONFIG_DIR="$CONFIG_DIR" ROOT_DIR="$ROOT_DIR" REQUESTED_CHANNEL="$channel" node <<'NODE'
+const path = require('node:path');
+const { loadProjectConfig } = require(path.join(process.env.ROOT_DIR, 'platforms/config/lib/load-project-config'));
+
+function clean(value) {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
+  return trimmed;
+}
+
+const config = loadProjectConfig({
+  project: 'media',
+  configDir: process.env.CONFIG_DIR,
+});
 const deploy = config.deploy || {};
 const requested = process.env.REQUESTED_CHANNEL || '';
 const supported = requested ? [requested] : ['mainland', 'international'];
 const deployable = supported.filter((name) => {
-  const servers = deploy.channels?.[name]?.servers || config.channels?.[name]?.servers;
-  return Array.isArray(servers) && servers.some((server) => String(server || '').trim());
+  const servers = deploy.channels?.[name]?.servers;
+  return Array.isArray(servers) && servers.some((server) => clean(server));
 });
 process.stdout.write(JSON.stringify(deployable));
 NODE

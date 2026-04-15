@@ -68,7 +68,17 @@ function matchesRule(rule, context) {
   return true;
 }
 
-function resolveAssignTo(assignTo, openedBy) {
+function getQaAccount(rules, runtimeContext) {
+  const runtimeQa = cleanString(runtimeContext?.qa?.account || '');
+  if (runtimeQa) return runtimeQa;
+
+  const ruleQa = cleanString(rules?.qa?.account || '');
+  if (ruleQa) return ruleQa;
+
+  throw new Error('Missing qa account for bug resolution');
+}
+
+function resolveAssignTo(assignTo, openedBy, rules, runtimeContext) {
   if (assignTo === 'openedBy') return openedBy;
   if (!assignTo || typeof assignTo !== 'object') return '';
 
@@ -80,10 +90,14 @@ function resolveAssignTo(assignTo, openedBy) {
     return cleanString(assignTo.account);
   }
 
+  if (assignTo.kind === 'qa') {
+    return getQaAccount(rules, runtimeContext);
+  }
+
   return '';
 }
 
-function deriveAssignedToFromRules(bug, rules) {
+function deriveAssignedToFromRules(bug, rules, runtimeContext = {}) {
   const openedBy = getOpenedByAccount(bug);
   if (!openedBy) return '';
 
@@ -97,16 +111,16 @@ function deriveAssignedToFromRules(bug, rules) {
   for (const rule of ruleList) {
     if (!matchesRule(rule, context)) continue;
 
-    const resolved = resolveAssignTo(rule.assignTo, openedBy);
+    const resolved = resolveAssignTo(rule.assignTo, openedBy, rules, runtimeContext);
     if (resolved) return resolved;
   }
 
-  const defaultAssignedTo = resolveAssignTo(rules?.defaultAssignTo, openedBy);
+  const defaultAssignedTo = resolveAssignTo(rules?.defaultAssignTo, openedBy, rules, runtimeContext);
   return defaultAssignedTo || openedBy;
 }
 
-function deriveAssignedTo(bug, rules) {
-  return deriveAssignedToFromRules(bug, rules);
+function deriveAssignedTo(bug, rules, runtimeContext = {}) {
+  return deriveAssignedToFromRules(bug, rules, runtimeContext);
 }
 
 module.exports = {

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/media/businesses.schema.json",
+  "items": [
+    {
+      "key": "media-library",
+      "label": "媒体库",
+      "scopeRoots": [
+        "apps/media-center/src/pages/library"
+      ]
+    },
+    {
+      "key": "player",
+      "label": "播放器",
+      "scopeRoots": [
+        "apps/media-center/src/player"
+      ]
+    }
+  ]
+}

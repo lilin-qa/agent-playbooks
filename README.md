@@ -10,7 +10,7 @@
 
 当前仓库虽然不是一个完整的 Node 工程，但运行时依然依赖 Node.js，原因是：
 
-- 多个工作流脚本会通过 `node` 读取和校验 `configs/*.local.json`
+- 多个工作流脚本会通过 `node` 读取和校验 `configs/**/*.json`
 - 禅道相关脚本会通过 `node` 解析 API 响应、拼装 JSON payload、回写 token
 - 部分业务规则已经抽到独立的 JS 模块里，避免用 `grep`、`sed`、`awk` 硬解析 JSON
 
@@ -32,11 +32,12 @@
 
 ## 使用方式
 
-1. 先参考 `configs/examples/*.example.json` 准备本地配置
-2. 将样例复制到 `configs/*.local.json` 并填入真实值
-3. 优先复用 `platforms/` 下的通用脚本与说明
-4. 在 `playbooks/` 中补齐具体业务流程
-5. 在 `adapters/` 中为不同 Agent 保持最小入口说明
+1. 先参考 `configs/examples/os/`、`configs/examples/media/` 和 `configs/examples/zentao.example.json` 准备本地配置
+2. 将目录样例复制到 `configs/os/`、`configs/media/`，并把禅道样例复制到 `configs/zentao.local.json`
+3. 仅将 `auth.local.json` 保留为本地私有文件；其余 JSON 默认可纳入版本控制
+4. 优先复用 `platforms/` 下的通用脚本与说明
+5. 在 `playbooks/` 中补齐具体业务流程
+6. 在 `adapters/` 中为不同 Agent 保持最小入口说明
 
 ## 平台兼容性
 

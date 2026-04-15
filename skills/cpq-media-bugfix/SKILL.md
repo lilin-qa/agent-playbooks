@@ -39,7 +39,11 @@ Read these files before taking action:
 2. `<repo-root>/platforms/zentao/references/resolve-comment-guidelines.md`
 3. `<repo-root>/playbooks/media/bugfix/queue-workflow.md`
 4. `<repo-root>/configs/zentao.local.json`
-5. `<repo-root>/configs/media.local.json`
+5. `<repo-root>/configs/media/index.json`
+6. `<repo-root>/configs/media/deploy.json`
+7. `<repo-root>/configs/media/businesses.json`
+8. `<repo-root>/configs/media/auth.local.json`
+9. `<repo-root>/configs/media/bug-resolution.json`
 
 If the task involves ZenTao API details, also load the global `zentao-api` skill before executing requests.
 
@@ -72,8 +76,8 @@ Do not use `playbooks/media/bugfix/scripts/resolve-and-deploy.sh` as the normal 
 2. Load the global `zentao-api` skill, then prepare ZenTao auth by reusing `platforms/zentao/scripts/get-token.sh`.
 3. Query the Bug and summarize the key fields: title, type, status, openedBy, assignedTo.
 4. Move to the business source repo and implement the fix there.
-5. If `configs/media.local.json` defines `businesses.<key>.scopeRoots` and the current Bug can be tied to one of those business scopes, start code search and inspection from that scope before expanding to the full repo.
-6. If multiple business scopes are configured and the current Bug is still ambiguous, ask the human to choose from the ordered `businessOptions` list if narrowing the search space would materially help.
+5. If `configs/media/businesses.json` defines `items[].scopeRoots` and the current Bug can be tied to one of those business scopes, start code search and inspection from that scope before expanding to the full repo.
+6. If multiple business scopes are configured and the current Bug is still ambiguous, ask the human to choose from the ordered `items[]` list in `configs/media/businesses.json` if narrowing the search space would materially help.
 7. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
 8. Queue the Bug with `playbooks/media/bugfix/scripts/queue-bug.sh`, including fix summary, verification commands, verification results, and a Chinese resolve comment draft.
 9. Stop and present a deploy approval summary based on the queue state.
@@ -121,7 +125,7 @@ Wait for explicit human approval. No approval means no resolve.
 - If deployment happened, do not write only `mainland` / `international` in the ZenTao `resolve` comment. Write the exact machine list that received the deployment.
 - When describing deployment targets in the ZenTao `resolve` comment, do not use “服务器”. Use “机” or “设备”.
 - If a command fails or validation is incomplete, stop and report the actual state.
-- Media deploy remains channel-based even if `businessOptions` or `businesses` are configured; do not invent a `--business` deploy parameter.
+- Media deploy remains channel-based even if `businesses.json` is configured; do not invent a `--business` deploy parameter.
 - Do not treat title decorations such as `【国际化】` or `【影视】` as valid evidence for choosing deployment channels.
 - Do not bypass the queue by directly calling `deploy.sh` or `resolve-bug.sh` as the normal closeout path for this skill.
 - Do not push page-specific presentation logic into shared formatters, utilities, or hooks unless you can justify that the behavior is correct for every caller.

@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "defaultSnippets": [
+    {
+      "label": "Media Businesses Config",
+      "body": {
+        "items": [
+          {
+            "key": "player",
+            "label": "播放器",
+            "scopeRoots": [
+              "apps/media-center/src/player"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional schema path used by the editor."
+    },
+    "items": {
+      "type": "array",
+      "description": "Ordered list of media businesses shown to the operator.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label"
+        ],
+        "defaultSnippets": [
+          {
+            "label": "Media Business",
+            "body": {
+              "key": "player",
+              "label": "播放器",
+              "scopeRoots": [
+                "apps/media-center/src/player"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "key": {
+            "$ref": "../shared/common.schema.json#/$defs/nonEmptyString",
+            "description": "Stable business key used in scripts and prompts."
+          },
+          "label": {
+            "$ref": "../shared/common.schema.json#/$defs/nonEmptyString",
+            "description": "Human-readable business label shown to the operator."
+          },
+          "scopeRoots": {
+            "$ref": "../shared/common.schema.json#/$defs/scopeRoots",
+            "description": "Optional preferred source directories for this business."
+          },
+          "channels": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "Optional per-channel target servers when a business needs channel-specific deploy targets.",
+            "properties": {
+              "mainland": {
+                "$ref": "../shared/common.schema.json#/$defs/serverChannelConfig",
+                "description": "Mainland channel target servers."
+              },
+              "international": {
+                "$ref": "../shared/common.schema.json#/$defs/serverChannelConfig",
+                "description": "International channel target servers."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

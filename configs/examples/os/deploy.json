@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schemas/os/deploy.schema.json",
+  "targetDir": "/usr/trim/",
+  "releaseDir": "/usr/trim/www/",
+  "bootstrap": {
+    "enableRootLogin": true,
+    "ensureNginxDevMode": true
+  },
+  "channels": {
+    "mainland": {
+      "buildCommand": "pnpm build --filter os"
+    },
+    "international": {
+      "buildCommand": "VITE_OS_I18N=true pnpm build --filter os"
+    }
+  }
+}

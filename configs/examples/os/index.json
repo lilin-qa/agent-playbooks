@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schemas/os/index.schema.json",
+  "project": "os",
+  "workspace": {
+    "root": "/Users/your-name/Documents/projects/trim-inc/trim-dev",
+    "artifactPath": "apps/os/dist"
+  },
+  "includes": {
+    "deploy": "./deploy.json",
+    "businesses": "./businesses.json",
+    "auth": "./auth.local.json",
+    "bugResolution": "./bug-resolution.json"
+  }
+}

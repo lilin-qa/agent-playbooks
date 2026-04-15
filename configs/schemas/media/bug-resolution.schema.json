@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bugResolution"
+  ],
+  "defaultSnippets": [
+    {
+      "label": "Media Bug Resolution Config",
+      "body": {
+        "extends": "../presets/bug-resolution/default-qa-routing.json",
+        "bugResolution": {
+          "qa": {
+            "account": "qa-account"
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional schema path used by the editor."
+    },
+    "extends": {
+      "$ref": "../shared/common.schema.json#/$defs/relativeJsonPath",
+      "description": "Optional preset file merged before the local bugResolution object."
+    },
+    "bugResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Default bug routing strategy consumed by resolve-bug-rules.js.",
+      "defaultSnippets": [
+        {
+          "label": "Route User Feedback To QA",
+          "body": {
+            "defaultAssignTo": "openedBy",
+            "qa": {
+              "account": "qa-account"
+            },
+            "rules": [
+              {
+                "name": "user-feedback-to-qa",
+                "when": {
+                  "titleIncludes": [
+                    "用户反馈"
+                  ]
+                },
+                "assignTo": {
+                  "kind": "qa"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "defaultAssignTo": {
+          "$ref": "../shared/common.schema.json#/$defs/assignToTarget",
+          "description": "Fallback assignee when no rule matches. `openedBy` is the common default."
+        },
+        "qa": {
+          "$ref": "../shared/common.schema.json#/$defs/qaContact",
+          "description": "Optional shared QA account used when a rule assigns to `qa`."
+        },
+        "typeValueToLabelMap": {
+          "type": "object",
+          "description": "Maps raw ZenTao bug type values to the normalized labels used by rules.",
+          "examples": [
+            {
+              "3": "ui补充",
+              "ui": "UI还原"
+            }
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "description": "Ordered rule list. The first matching rule decides the assignee.",
+          "items": {
+            "$ref": "../shared/common.schema.json#/$defs/bugResolutionRule"
+          }
+        }
+      }
+    }
+  }
+}

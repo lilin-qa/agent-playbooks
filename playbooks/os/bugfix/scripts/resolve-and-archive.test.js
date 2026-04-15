@@ -1,16 +1,105 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync, existsSync, readFileSync } = require('node:fs');
+const { mkdtempSync, writeFileSync, existsSync, readFileSync, mkdirSync } = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 const scriptPath = path.join(__dirname, 'resolve-and-archive.sh');
 
+function writeOsConfig(dir, businessKey = 'storage-space') {
+  const configDir = path.join(dir, 'config', 'os');
+  mkdirSync(configDir, { recursive: true });
+  writeFileSync(
+    path.join(configDir, 'index.json'),
+    JSON.stringify({
+      project: 'os',
+      workspace: {
+        root: '/tmp/os-workspace',
+        artifactPath: 'apps/os/dist',
+      },
+      includes: {
+        deploy: './deploy.json',
+        businesses: './businesses.json',
+        auth: './auth.local.json',
+        bugResolution: './bug-resolution.json',
+      },
+    }, null, 2),
+    'utf8',
+  );
+  writeFileSync(
+    path.join(configDir, 'deploy.json'),
+    JSON.stringify({
+      targetDir: '/srv/os',
+      releaseDir: '/srv/os/releases',
+      bootstrap: {
+        enableRootLogin: true,
+        ensureNginxDevMode: true,
+      },
+      channels: {
+        mainland: {
+          buildCommand: 'echo build-mainland',
+        },
+        international: {
+          buildCommand: 'echo build-international',
+        },
+      },
+    }, null, 2),
+    'utf8',
+  );
+  writeFileSync(
+    path.join(configDir, 'auth.local.json'),
+    JSON.stringify({
+      sshUser: 'root',
+      bootstrap: {
+        adminUser: 'anna',
+        adminPassword: 'pass',
+        rootPassword: 'pass',
+      },
+    }, null, 2),
+    'utf8',
+  );
+  writeFileSync(
+    path.join(configDir, 'businesses.json'),
+    JSON.stringify({
+      items: [
+        {
+          key: businessKey,
+          label: '存储空间',
+          qa: {
+            account: 'zenghuankai',
+            name: '曾环凯',
+          },
+          channels: {
+            mainland: {
+              servers: ['server-a'],
+            },
+            international: {
+              servers: [],
+            },
+          },
+        },
+      ],
+    }, null, 2),
+    'utf8',
+  );
+  writeFileSync(
+    path.join(configDir, 'bug-resolution.json'),
+    JSON.stringify({
+      bugResolution: {
+        defaultAssignTo: 'openedBy',
+      },
+    }, null, 2),
+    'utf8',
+  );
+  return configDir;
+}
+
 test('resolve-and-archive records a resolve entry through the shared helper', () => {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'os-resolve-'));
   const archiveRoot = path.join(tmp, '.state');
+  const configDir = writeOsConfig(tmp);
   const stubArchive = path.join(tmp, 'archive-store.js');
   writeFileSync(
     stubArchive,
@@ -44,6 +133,7 @@ test('resolve-and-archive records a resolve entry through the shared helper', ()
       RESOLVE_BUG_SCRIPT: resolveStub,
       ARCHIVE_STORE_MODULE: stubArchive,
       ARCHIVE_ROOT: archiveRoot,
+      OS_CONFIG_DIR: configDir,
     },
   });
 
@@ -61,6 +151,7 @@ test('resolve-and-archive records a resolve entry through the shared helper', ()
 test('resolve-and-archive handles empty server arrays without crashing', () => {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'os-resolve-empty-'));
   const archiveRoot = path.join(tmp, '.state');
+  const configDir = writeOsConfig(tmp);
   const stubArchive = path.join(tmp, 'archive-store.js');
   writeFileSync(
     stubArchive,
@@ -92,6 +183,7 @@ test('resolve-and-archive handles empty server arrays without crashing', () => {
       RESOLVE_BUG_SCRIPT: resolveStub,
       ARCHIVE_STORE_MODULE: stubArchive,
       ARCHIVE_ROOT: archiveRoot,
+      OS_CONFIG_DIR: configDir,
     },
   });
 
@@ -102,4 +194,54 @@ test('resolve-and-archive handles empty server arrays without crashing', () => {
   assert.equal(payload.items[0].business, 'storage-space');
   assert.deepEqual(payload.items[0].successfulServers, []);
   assert.deepEqual(payload.items[0].failedServers, []);
+});
+
+test('resolve-and-archive passes business qa context to resolve rules', () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'os-resolve-context-'));
+  const archiveRoot = path.join(tmp, '.state');
+  const configDir = writeOsConfig(tmp, 'storage');
+
+  const archiveStoreStub = path.join(tmp, 'archive-store.js');
+  writeFileSync(
+    archiveStoreStub,
+    `module.exports = { writeResolvedArchive() { return 'ok'; } };`,
+    'utf8',
+  );
+  const captureFile = path.join(tmp, 'resolve-context.json');
+  const resolveStub = path.join(tmp, 'resolve-bug.sh');
+  writeFileSync(
+    resolveStub,
+    `#!/usr/bin/env bash
+set -euo pipefail
+printf '%s' "$BUG_RESOLUTION_CONTEXT_JSON" > "${captureFile}"
+`,
+    { encoding: 'utf8', mode: 0o755 },
+  );
+
+  const result = spawnSync('bash', [scriptPath,
+    '--bug', '407',
+    '--business', 'storage',
+    '--title', 'OS qa route',
+    '--channel', 'mainland',
+    '--fix-summary', 'patch',
+    '--verification-commands', 'pnpm test',
+    '--verification-summary', 'tests pass',
+    '--deploy-command', 'bash deploy.sh',
+    '--comment', 'done'
+  ], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      RESOLVE_BUG_SCRIPT: resolveStub,
+      ARCHIVE_STORE_MODULE: archiveStoreStub,
+      ARCHIVE_ROOT: archiveRoot,
+      OS_CONFIG_DIR: configDir,
+    },
+  });
+
+  assert.equal(result.status, 0, `script failed: ${result.stderr || result.stdout}`);
+  const context = JSON.parse(readFileSync(captureFile, 'utf8'));
+  assert.equal(context.qa.account, 'zenghuankai');
+  assert.equal(context.business.key, 'storage');
 });

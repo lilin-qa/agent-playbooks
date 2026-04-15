@@ -5,6 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GET_TOKEN_SCRIPT="$SCRIPT_DIR/get-token.sh"
 GET_BUG_SCRIPT="$SCRIPT_DIR/get-bug.sh"
+LOAD_JSON_WITH_EXTENDS_MODULE="$SCRIPT_DIR/../../config/lib/load-json-with-extends.js"
 
 bug_id=""
 resolution="fixed"
@@ -12,7 +13,10 @@ comment=""
 assigned_to=""
 resolved_build=""
 dry_run=0
-rules_file="${BUG_RESOLUTION_RULES_FILE:-${MEDIA_CONFIG_FILE:-}}"
+rules_file="${BUG_RESOLUTION_RULES_FILE:-}"
+if [[ -z "$rules_file" && -n "${MEDIA_CONFIG_DIR:-}" ]]; then
+  rules_file="${MEDIA_CONFIG_DIR}/bug-resolution.json"
+fi
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -70,20 +74,23 @@ derive_assigned_to() {
   local bug_json="$1"
   local config_path="${2:-}"
   local rules_module="$SCRIPT_DIR/resolve-bug-rules.js"
+  local load_json_with_extends_module="$LOAD_JSON_WITH_EXTENDS_MODULE"
 
-  BUG_JSON="$bug_json" RULES_FILE="$config_path" RULES_MODULE="$rules_module" node <<'NODE'
+  BUG_JSON="$bug_json" RULES_FILE="$config_path" RULES_MODULE="$rules_module" LOAD_JSON_WITH_EXTENDS_MODULE="$load_json_with_extends_module" RULES_CONTEXT_JSON="${BUG_RESOLUTION_CONTEXT_JSON:-}" node <<'NODE'
 const fs = require('fs');
 const { deriveAssignedTo } = require(process.env.RULES_MODULE);
+const { loadJsonWithExtends } = require(process.env.LOAD_JSON_WITH_EXTENDS_MODULE);
 
 function readJson(filePath) {
   if (!filePath || !fs.existsSync(filePath)) return {};
-  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  return loadJsonWithExtends(filePath);
 }
 
 const bug = JSON.parse(process.env.BUG_JSON || '{}');
 const root = readJson(process.env.RULES_FILE || '');
 const rules = root.bugResolution || {};
-process.stdout.write(deriveAssignedTo(bug, rules));
+const context = JSON.parse(process.env.RULES_CONTEXT_JSON || '{}');
+process.stdout.write(deriveAssignedTo(bug, rules, context));
 NODE
 }
 

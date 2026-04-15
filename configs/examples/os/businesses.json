@@ -1,0 +1,28 @@
+{
+  "$schema": "../../schemas/os/businesses.schema.json",
+  "items": [
+    {
+      "key": "storage-space",
+      "label": "存储空间",
+      "qa": {
+        "account": "qa-account",
+        "name": "QA Name"
+      },
+      "scopeRoots": [
+        "apps/os/src/applications/Setting/StorageSpace"
+      ],
+      "channels": {
+        "mainland": {
+          "servers": [
+            "192.168.9.89"
+          ]
+        },
+        "international": {
+          "servers": [
+            "192.168.9.27"
+          ]
+        }
+      }
+    }
+  ]
+}

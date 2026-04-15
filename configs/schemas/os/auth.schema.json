@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sshUser",
+    "bootstrap"
+  ],
+  "defaultSnippets": [
+    {
+      "label": "OS Auth Config",
+      "body": {
+        "sshUser": "root",
+        "bootstrap": {
+          "adminUser": "anna",
+          "adminPassword": "replace-with-local-secret",
+          "rootPassword": "replace-with-local-secret"
+        }
+      }
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional schema path used by the editor."
+    },
+    "sshUser": {
+      "$ref": "../shared/common.schema.json#/$defs/nonEmptyString",
+      "description": "SSH username used for deploy operations."
+    },
+    "bootstrap": {
+      "$ref": "../shared/common.schema.json#/$defs/bootstrapCredentials",
+      "description": "Bootstrap credentials used during deployment."
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schemas/media/index.schema.json",
+  "project": "media",
+  "workspace": {
+    "root": "/Users/your-name/Documents/projects/trim-inc/media",
+    "artifactPath": "apps/media-center/dist"
+  },
+  "includes": {
+    "deploy": "./deploy.json",
+    "businesses": "./businesses.json",
+    "auth": "./auth.local.json",
+    "bugResolution": "./bug-resolution.json"
+  }
+}

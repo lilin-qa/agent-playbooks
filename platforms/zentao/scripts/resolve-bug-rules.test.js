@@ -96,3 +96,90 @@ test('other bugs default back to openedBy', () => {
 
   assert.equal(assignedTo, 'qa-account');
 });
+
+test('qa assignment can come from runtime context', () => {
+  const assignedTo = deriveAssignedTo(
+    {
+      title: '【OS】用户反馈: 空间数据异常',
+      type: 'codeerror',
+      openedBy: { account: 'pm-account' },
+    },
+    {
+      defaultAssignTo: 'openedBy',
+      rules: [
+        {
+          name: 'route-to-business-qa',
+          when: {
+            titleIncludes: ['用户反馈'],
+          },
+          assignTo: {
+            kind: 'qa',
+          },
+        },
+      ],
+    },
+    {
+      qa: {
+        account: 'zenghuankai',
+      },
+    },
+  );
+
+  assert.equal(assignedTo, 'zenghuankai');
+});
+
+test('qa assignment can come from rules config', () => {
+  const assignedTo = deriveAssignedTo(
+    {
+      title: '【影视】用户反馈: 播放器异常',
+      type: 'codeerror',
+      openedBy: { account: 'pm-account' },
+    },
+    {
+      defaultAssignTo: 'openedBy',
+      qa: {
+        account: 'duling',
+      },
+      rules: [
+        {
+          name: 'route-to-global-qa',
+          when: {
+            titleIncludes: ['用户反馈'],
+          },
+          assignTo: {
+            kind: 'qa',
+          },
+        },
+      ],
+    },
+  );
+
+  assert.equal(assignedTo, 'duling');
+});
+
+test('qa assignment fails loudly when no qa account is available', () => {
+  assert.throws(
+    () => deriveAssignedTo(
+      {
+        title: '【OS】用户反馈: 空间数据异常',
+        type: 'codeerror',
+        openedBy: { account: 'pm-account' },
+      },
+      {
+        defaultAssignTo: 'openedBy',
+        rules: [
+          {
+            name: 'route-to-business-qa',
+            when: {
+              titleIncludes: ['用户反馈'],
+            },
+            assignTo: {
+              kind: 'qa',
+            },
+          },
+        ],
+      },
+    ),
+    /Missing qa account/,
+  );
+});

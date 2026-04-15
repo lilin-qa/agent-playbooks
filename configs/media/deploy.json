@@ -1,0 +1,20 @@
+{
+  "$schema": "../schemas/media/deploy.schema.json",
+  "targetDir": "/var/apps/trim.media/target/static",
+  "channels": {
+    "mainland": {
+      "buildCommand": "pnpm build:mc:mainland",
+      "servers": [
+        "192.168.9.215"
+      ]
+    },
+    "international": {
+      "buildCommand": "pnpm build:mc:international",
+      "servers": [
+        "192.168.9.80",
+        "192.168.9.239",
+        "192.168.9.223"
+      ]
+    }
+  }
+}

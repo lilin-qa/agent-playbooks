@@ -28,19 +28,64 @@ function mergeConfig(base, overrides) {
   return result;
 }
 
+function splitBootstrapOverrides(bootstrapOverrides = {}) {
+  if (!isPlainObject(bootstrapOverrides)) {
+    return {
+      deployBootstrap: {},
+      authBootstrap: {},
+    };
+  }
+
+  const deployBootstrap = {};
+  const authBootstrap = {};
+
+  for (const [key, value] of Object.entries(bootstrapOverrides)) {
+    if (key === 'enableRootLogin' || key === 'ensureNginxDevMode') {
+      deployBootstrap[key] = value;
+      continue;
+    }
+    authBootstrap[key] = value;
+  }
+
+  return { deployBootstrap, authBootstrap };
+}
+
+function toBusinessesConfig(businessMap) {
+  return {
+    items: Object.entries(businessMap).map(([key, value]) => ({
+      key,
+      label: value.label || key,
+      ...value,
+    })),
+  };
+}
+
 function makeConfig(overrides = {}) {
   const tempDir = mkdtempSync(path.join(os.tmpdir(), 'os-deploy-config-'));
   const distDir = path.join(tempDir, 'apps', 'os', 'dist');
-  const config = {
+  const configDir = path.join(tempDir, 'config', 'os');
+  const { deployBootstrap, authBootstrap } = splitBootstrapOverrides(overrides.bootstrap);
+  const indexConfig = {
+    $schema: '../../configs/schemas/os/index.schema.json',
     project: 'os',
-    workspace: {
+    workspace: mergeConfig({
       root: tempDir,
       artifactPath: 'apps/os/dist',
+    }, overrides.workspace || {}),
+    includes: {
+      deploy: './deploy.json',
+      businesses: './businesses.json',
+      auth: './auth.local.json',
     },
-    deploy: {
-      sshUser: 'root',
+  };
+  const deployConfig = mergeConfig({
+    $schema: '../../configs/schemas/os/deploy.schema.json',
       targetDir: '/usr/trim/',
       releaseDir: '/usr/trim/www/',
+      bootstrap: {
+        enableRootLogin: true,
+        ensureNginxDevMode: true,
+      },
       channels: {
         mainland: {
           buildCommand: 'echo build-mainland',
@@ -49,13 +94,17 @@ function makeConfig(overrides = {}) {
           buildCommand: 'VITE_OS_I18N=true echo build-international',
         },
       },
+    }, mergeConfig(overrides.deploy || {}, { bootstrap: deployBootstrap }));
+  const authConfig = mergeConfig({
+    $schema: '../../configs/schemas/os/auth.schema.json',
+    sshUser: 'root',
+    bootstrap: {
+      adminUser: 'anna',
+      adminPassword: 'pass',
+      rootPassword: 'pass',
     },
-    businessOptions: [
-      { key: 'storage-space', label: '存储空间' },
-      { key: 'hardware', label: '自有硬件' },
-      { key: 'oppo', label: 'OPPO' },
-    ],
-    businesses: {
+  }, mergeConfig(overrides.auth || {}, { bootstrap: authBootstrap }));
+  const businessMap = mergeConfig({
       'storage-space': {
         scopeRoots: ['apps/os/src/applications/Setting/StorageSpace'],
         channels: {
@@ -67,16 +116,11 @@ function makeConfig(overrides = {}) {
           },
         },
       },
-    },
-    bootstrap: {
-      adminUser: 'anna',
-      adminPassword: 'pass',
-      rootPassword: 'pass',
-      enableRootLogin: true,
-      ensureNginxDevMode: true,
-    },
+    }, overrides.businesses || {});
+  const businessesConfig = {
+    $schema: '../../configs/schemas/os/businesses.schema.json',
+    ...toBusinessesConfig(businessMap),
   };
-  const finalConfig = mergeConfig(config, overrides);
   mkdirSync(path.join(distDir, 'assets'), { recursive: true });
   writeFileSync(
     path.join(distDir, 'index.html'),
@@ -84,9 +128,12 @@ function makeConfig(overrides = {}) {
     'utf8',
   );
   writeFileSync(path.join(distDir, 'assets', 'index-test.js'), 'console.log("test build");\n', 'utf8');
-  const configPath = path.join(tempDir, 'os.local.json');
-  writeFileSync(configPath, JSON.stringify(finalConfig, null, 2));
-  return { configPath, cleanupDir: tempDir };
+  mkdirSync(configDir, { recursive: true });
+  writeFileSync(path.join(configDir, 'index.json'), JSON.stringify(indexConfig, null, 2));
+  writeFileSync(path.join(configDir, 'deploy.json'), JSON.stringify(deployConfig, null, 2));
+  writeFileSync(path.join(configDir, 'auth.local.json'), JSON.stringify(authConfig, null, 2));
+  writeFileSync(path.join(configDir, 'businesses.json'), JSON.stringify(businessesConfig, null, 2));
+  return { configDir, cleanupDir: tempDir };
 }
 
 function runDeploy(args, env = {}) {
@@ -105,9 +152,9 @@ function writeExecutable(filePath, contents) {
 }
 
 test('deploy requires --business', () => {
-  const { configPath } = makeConfig();
+  const { configDir } = makeConfig();
   const result = runDeploy(['--channel', 'mainland', '--dry-run'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
   });
 
   assert.notEqual(result.status, 0);
@@ -115,9 +162,9 @@ test('deploy requires --business', () => {
 });
 
 test('dry run prints config summary for storage-space mainland', () => {
-  const { configPath } = makeConfig();
+  const { configDir } = makeConfig();
   const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland', '--dry-run'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
   });
 
   assert.equal(result.status, 0);
@@ -128,9 +175,9 @@ test('dry run prints config summary for storage-space mainland', () => {
 });
 
 test('international dry run keeps VITE_OS_I18N=true in build command', () => {
-  const { configPath } = makeConfig();
+  const { configDir } = makeConfig();
   const result = runDeploy(['--business', 'storage-space', '--channel', 'international', '--dry-run'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
   });
 
   assert.equal(result.status, 0);
@@ -138,17 +185,17 @@ test('international dry run keeps VITE_OS_I18N=true in build command', () => {
 });
 
 test('deploy rejects missing business config', () => {
-  const { configPath } = makeConfig();
+  const { configDir } = makeConfig();
   const result = runDeploy(['--business', 'hardware', '--channel', 'mainland', '--dry-run'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
   });
 
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /Missing business config: hardware/);
+  assert.match(result.stderr, /Unknown business: hardware/);
 });
 
 test('per-server failure summary continues after a failure', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
         channels: {
@@ -161,7 +208,7 @@ test('per-server failure summary continues after a failure', () => {
   });
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
     OS_FAIL_SERVERS: 'bad-server',
     OS_FAIL_STAGE: 'preflight',
     OS_PREFLIGHT_COMMAND: 'true',
@@ -178,7 +225,7 @@ test('per-server failure summary continues after a failure', () => {
 });
 
 test('hooked phases run in order and skip later phases for failed servers', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
         channels: {
@@ -193,7 +240,7 @@ test('hooked phases run in order and skip later phases for failed servers', () =
   const phaseLog = path.join(tempDir, 'phases.log');
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
     OS_PHASE_LOG: phaseLog,
     OS_BUILD_STEP: 'printf "build\\n" >> "$OS_PHASE_LOG"',
     OS_PREFLIGHT_COMMAND:
@@ -217,7 +264,7 @@ test('hooked phases run in order and skip later phases for failed servers', () =
 });
 
 test('bootstrap failures are reported instead of being masked by later success', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     bootstrap: {
       adminUser: 'anna',
       adminPassword: 'pass',
@@ -266,7 +313,7 @@ fi
   );
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
     OS_PREFLIGHT_COMMAND: 'true',
     OS_DEPLOY_COMMAND: 'printf "deploy:$SERVER\\n" >> "$OS_PHASE_LOG"',
     OS_PHASE_LOG: logPath,
@@ -283,7 +330,7 @@ fi
 });
 
 test('preflight and bootstrap prefer root when root login already works', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
         channels: {
@@ -321,7 +368,7 @@ fi
   );
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
     OS_DEPLOY_COMMAND: 'true',
     OS_VERIFY_COMMAND: 'true',
     PATH: `${binDir}:${process.env.PATH}`,
@@ -335,7 +382,7 @@ fi
 });
 
 test('deploy copy failures are reported instead of being masked by later success', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
         channels: {
@@ -378,7 +425,7 @@ printf 'ssh:%s\\n' "$*" >> "${logPath}"
   );
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
     OS_PREFLIGHT_COMMAND: 'true',
     OS_BOOTSTRAP_COMMAND: 'true',
     PATH: `${binDir}:${process.env.PATH}`,
@@ -393,7 +440,7 @@ printf 'ssh:%s\\n' "$*" >> "${logPath}"
 });
 
 test('remote index mismatch is reported as a verify failure', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
         channels: {
@@ -439,7 +486,7 @@ fi
   );
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
     OS_PREFLIGHT_COMMAND: 'true',
     OS_BOOTSTRAP_COMMAND: 'true',
     PATH: `${binDir}:${process.env.PATH}`,
@@ -454,7 +501,7 @@ fi
 });
 
 test('default deploy path builds a shell-safe remote command', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
         channels: {
@@ -498,7 +545,7 @@ bash -n -c "$command"
   );
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'international'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
     OS_PREFLIGHT_COMMAND: 'true',
     OS_BOOTSTRAP_COMMAND: 'true',
     OS_VERIFY_COMMAND: 'true',
@@ -514,7 +561,7 @@ bash -n -c "$command"
 });
 
 test('dry run uses project-level defaults and business-specific servers only', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
         scopeRoots: ['apps/os/src/applications/Setting/StorageSpace'],
@@ -528,7 +575,7 @@ test('dry run uses project-level defaults and business-specific servers only', (
   });
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland', '--dry-run'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
   });
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -541,7 +588,7 @@ test('dry run uses project-level defaults and business-specific servers only', (
 });
 
 test('dry run ignores server entries commented with double slash', () => {
-  const { configPath } = makeConfig({
+  const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
         channels: {
@@ -554,7 +601,7 @@ test('dry run ignores server entries commented with double slash', () => {
   });
 
   const result = runDeploy(['--business', 'storage-space', '--channel', 'mainland', '--dry-run'], {
-    OS_CONFIG_FILE: configPath,
+    OS_CONFIG_DIR: configDir,
   });
 
   assert.equal(result.status, 0, result.stderr || result.stdout);

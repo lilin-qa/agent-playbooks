@@ -7,6 +7,7 @@ ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
 RESOLVE_BUG_SCRIPT="${RESOLVE_BUG_SCRIPT:-$ROOT_DIR/platforms/zentao/scripts/resolve-bug.sh}"
 ARCHIVE_STORE_MODULE="${ARCHIVE_STORE_MODULE:-$ROOT_DIR/platforms/state/archive-store.js}"
 ARCHIVE_ROOT="${ARCHIVE_ROOT:-$ROOT_DIR/.state}"
+OS_CONFIG_DIR="${OS_CONFIG_DIR:-$ROOT_DIR/configs/os}"
 
 usage() {
   echo "Usage: $0 --bug <id> --business <key> --title <title> --channel <mainland|international> --fix-summary <summary> --verification-commands <cmds> --verification-summary <summary> --deploy-command <cmd> --successful-server <host> --failed-server <host|stage|error> --comment <text>" >&2
@@ -85,11 +86,48 @@ if [[ -z "$BUG" || -z "$BUSINESS" || -z "$TITLE" || -z "$CHANNEL" ]]; then
   usage
 fi
 
+resolve_context="$(
+  ROOT_DIR="$ROOT_DIR" OS_CONFIG_DIR="$OS_CONFIG_DIR" BUSINESS="$BUSINESS" node <<'NODE'
+const path = require('node:path');
+const { loadProjectConfig } = require(path.join(process.env.ROOT_DIR, 'platforms/config/lib/load-project-config'));
+
+const config = loadProjectConfig({
+  project: 'os',
+  configDir: process.env.OS_CONFIG_DIR,
+});
+const businessKey = process.env.BUSINESS;
+const business = config.businessesByKey[businessKey];
+
+if (!business) {
+  process.stderr.write(`Unknown business: ${businessKey}\n`);
+  process.exit(1);
+}
+
+if (!business.qa || !business.qa.account) {
+  process.stderr.write(`Missing QA config for business: ${businessKey}\n`);
+  process.exit(1);
+}
+
+process.stdout.write(JSON.stringify({
+  qa: {
+    account: business.qa.account,
+    ...(business.qa.name ? { name: business.qa.name } : {}),
+  },
+  business: {
+    key: business.key,
+    label: business.label,
+  },
+}));
+NODE
+)"
+
 RESOLVE_ARGS=("--bug" "$BUG")
 if [[ -n "${COMMENT}" ]]; then
   RESOLVE_ARGS+=("--comment" "$COMMENT")
 fi
 
+BUG_RESOLUTION_RULES_FILE="$OS_CONFIG_DIR/bug-resolution.json" \
+BUG_RESOLUTION_CONTEXT_JSON="$resolve_context" \
 bash "$RESOLVE_BUG_SCRIPT" "${RESOLVE_ARGS[@]}"
 
 array_to_lines() {

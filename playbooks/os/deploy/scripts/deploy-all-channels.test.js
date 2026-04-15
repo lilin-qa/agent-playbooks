@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync, chmodSync, readFileSync } = require('node:fs');
+const { mkdtempSync, writeFileSync, chmodSync, readFileSync, mkdirSync } = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
@@ -13,9 +13,17 @@ function makeTempDir(prefix) {
 }
 
 function writeConfig(dir, config) {
-  const filePath = path.join(dir, 'os.local.json');
-  writeFileSync(filePath, JSON.stringify(config, null, 2), 'utf8');
-  return filePath;
+  const configDir = path.join(dir, 'os');
+  mkdirSync(configDir, { recursive: true });
+  writeFileSync(path.join(configDir, 'index.json'), JSON.stringify(config.index, null, 2), 'utf8');
+  writeFileSync(path.join(configDir, 'deploy.json'), JSON.stringify(config.deploy, null, 2), 'utf8');
+  writeFileSync(path.join(configDir, 'auth.local.json'), JSON.stringify(config.auth, null, 2), 'utf8');
+  writeFileSync(
+    path.join(configDir, 'businesses.json'),
+    JSON.stringify(config.businesses, null, 2),
+    'utf8',
+  );
+  return configDir;
 }
 
 function writeFakeDeployScript(dir, body = 'printf "%s\\n" "$*" >> "$OS_DEPLOY_LOG"') {
@@ -45,18 +53,49 @@ function runDeployAllChannels(args, env = {}) {
 
 function makeOsConfig() {
   return {
-    project: 'os',
-    businessOptions: [
-      { key: 'storage-space', label: '存储空间' },
-      { key: 'hardware', label: '自有硬件' },
-    ],
-    businesses: {
-      'storage-space': {
-        channels: {
-          mainland: { servers: ['server-main'] },
-          international: { servers: ['server-intl'] },
-        },
+    index: {
+      project: 'os',
+      workspace: {
+        root: '/tmp/os-workspace',
+        artifactPath: 'apps/os/dist',
       },
+      includes: {
+        deploy: './deploy.json',
+        businesses: './businesses.json',
+        auth: './auth.local.json',
+      },
+    },
+    deploy: {
+      targetDir: '/usr/trim/',
+      releaseDir: '/usr/trim/www/',
+      bootstrap: {
+        enableRootLogin: true,
+        ensureNginxDevMode: true,
+      },
+      channels: {
+        mainland: { buildCommand: 'echo build-mainland' },
+        international: { buildCommand: 'echo build-international' },
+      },
+    },
+    auth: {
+      sshUser: 'root',
+      bootstrap: {
+        adminUser: 'anna',
+        adminPassword: 'pass',
+        rootPassword: 'pass',
+      },
+    },
+    businesses: {
+      items: [
+        {
+          key: 'storage-space',
+          label: '存储空间',
+          channels: {
+            mainland: { servers: ['server-main'] },
+            international: { servers: ['server-intl'] },
+          },
+        },
+      ],
     },
   };
 }
@@ -70,10 +109,10 @@ test('deploy-all-channels requires a business argument', () => {
 
 test('deploy-all-channels rejects unknown business keys from config', () => {
   const tempDir = makeTempDir('os-deploy-all-config-');
-  const configFile = writeConfig(tempDir, makeOsConfig());
+  const configDir = writeConfig(tempDir, makeOsConfig());
 
   const result = runDeployAllChannels(['oppo'], {
-    OS_CONFIG_FILE: configFile,
+    OS_CONFIG_DIR: configDir,
   });
 
   assert.notEqual(result.status, 0);
@@ -82,12 +121,12 @@ test('deploy-all-channels rejects unknown business keys from config', () => {
 
 test('deploy-all-channels runs mainland then international for a valid business', () => {
   const tempDir = makeTempDir('os-deploy-all-');
-  const configFile = writeConfig(tempDir, makeOsConfig());
+  const configDir = writeConfig(tempDir, makeOsConfig());
   const logFile = path.join(tempDir, 'deploy.log');
   const deployScript = writeFakeDeployScript(tempDir);
 
   const result = runDeployAllChannels(['storage-space'], {
-    OS_CONFIG_FILE: configFile,
+    OS_CONFIG_DIR: configDir,
     OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     OS_DEPLOY_LOG: logFile,
   });
@@ -104,22 +143,26 @@ test('deploy-all-channels runs mainland then international for a valid business'
 
 test('deploy-all-channels skips channels without configured servers', () => {
   const tempDir = makeTempDir('os-deploy-all-skip-empty-');
-  const configFile = writeConfig(tempDir, {
+  const configDir = writeConfig(tempDir, {
     ...makeOsConfig(),
     businesses: {
-      'storage-space': {
-        channels: {
-          mainland: { servers: ['server-main'] },
-          international: { servers: [] },
+      items: [
+        {
+          key: 'storage-space',
+          label: '存储空间',
+          channels: {
+            mainland: { servers: ['server-main'] },
+            international: { servers: [] },
+          },
         },
-      },
+      ],
     },
   });
   const logFile = path.join(tempDir, 'deploy.log');
   const deployScript = writeFakeDeployScript(tempDir);
 
   const result = runDeployAllChannels(['storage-space'], {
-    OS_CONFIG_FILE: configFile,
+    OS_CONFIG_DIR: configDir,
     OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     OS_DEPLOY_LOG: logFile,
   });
@@ -132,21 +175,25 @@ test('deploy-all-channels skips channels without configured servers', () => {
 
 test('deploy-all-channels skips channels that are not configured', () => {
   const tempDir = makeTempDir('os-deploy-all-skip-missing-');
-  const configFile = writeConfig(tempDir, {
+  const configDir = writeConfig(tempDir, {
     ...makeOsConfig(),
     businesses: {
-      'storage-space': {
-        channels: {
-          mainland: { servers: ['server-main'] },
+      items: [
+        {
+          key: 'storage-space',
+          label: '存储空间',
+          channels: {
+            mainland: { servers: ['server-main'] },
+          },
         },
-      },
+      ],
     },
   });
   const logFile = path.join(tempDir, 'deploy.log');
   const deployScript = writeFakeDeployScript(tempDir);
 
   const result = runDeployAllChannels(['storage-space'], {
-    OS_CONFIG_FILE: configFile,
+    OS_CONFIG_DIR: configDir,
     OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     OS_DEPLOY_LOG: logFile,
   });
@@ -159,22 +206,26 @@ test('deploy-all-channels skips channels that are not configured', () => {
 
 test('deploy-all-channels skips channels whose servers are all commented out', () => {
   const tempDir = makeTempDir('os-deploy-all-skip-commented-');
-  const configFile = writeConfig(tempDir, {
+  const configDir = writeConfig(tempDir, {
     ...makeOsConfig(),
     businesses: {
-      'storage-space': {
-        channels: {
-          mainland: { servers: ['//server-main'] },
-          international: { servers: ['server-intl'] },
+      items: [
+        {
+          key: 'storage-space',
+          label: '存储空间',
+          channels: {
+            mainland: { servers: ['//server-main'] },
+            international: { servers: ['server-intl'] },
+          },
         },
-      },
+      ],
     },
   });
   const logFile = path.join(tempDir, 'deploy.log');
   const deployScript = writeFakeDeployScript(tempDir);
 
   const result = runDeployAllChannels(['storage-space'], {
-    OS_CONFIG_FILE: configFile,
+    OS_CONFIG_DIR: configDir,
     OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     OS_DEPLOY_LOG: logFile,
   });
@@ -187,7 +238,7 @@ test('deploy-all-channels skips channels whose servers are all commented out', (
 
 test('deploy-all-channels stops before international when mainland fails', () => {
   const tempDir = makeTempDir('os-deploy-all-fail-');
-  const configFile = writeConfig(tempDir, makeOsConfig());
+  const configDir = writeConfig(tempDir, makeOsConfig());
   const logFile = path.join(tempDir, 'deploy.log');
   const deployScript = writeFakeDeployScript(
     tempDir,
@@ -195,7 +246,7 @@ test('deploy-all-channels stops before international when mainland fails', () =>
   );
 
   const result = runDeployAllChannels(['storage-space'], {
-    OS_CONFIG_FILE: configFile,
+    OS_CONFIG_DIR: configDir,
     OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     OS_DEPLOY_LOG: logFile,
   });

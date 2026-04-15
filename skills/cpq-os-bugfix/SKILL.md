@@ -41,7 +41,11 @@ Read these files before taking action:
 3. `<repo-root>/playbooks/os/bugfix/resolve-and-deploy.md`
 4. `<repo-root>/playbooks/os/deploy/overview.md`
 5. `<repo-root>/configs/zentao.local.json`
-6. `<repo-root>/configs/os.local.json`
+6. `<repo-root>/configs/os/index.json`
+7. `<repo-root>/configs/os/deploy.json`
+8. `<repo-root>/configs/os/businesses.json`
+9. `<repo-root>/configs/os/auth.local.json`
+10. `<repo-root>/configs/os/bug-resolution.json`
 
 If the task involves ZenTao API details, also load the global `zentao-api` skill before executing requests.
 
@@ -69,9 +73,9 @@ Do not reimplement these flows unless the existing script is clearly missing a r
 2. Load the global `zentao-api` skill, then prepare ZenTao auth by reusing `platforms/zentao/scripts/get-token.sh`.
 3. Query the Bug and summarize the key fields: title, type, status, openedBy, assignedTo.
 4. Move to the business source repo and implement the fix there.
-5. If `configs/os.local.json` defines `businesses.<business>.scopeRoots`, start code search and inspection from those directories before expanding to the full repo.
+5. If `configs/os/businesses.json` defines `items[].scopeRoots`, start code search and inspection from those directories before expanding to the full repo.
 6. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
-7. If the business is missing or ambiguous, stop and ask the human to choose from the ordered business list in `configs/os.local.json` instead of guessing.
+7. If the business is missing or ambiguous, stop and ask the human to choose from the ordered business list in `configs/os/businesses.json` instead of guessing.
 8. Stop and present a deploy approval summary.
 9. Only after explicit human confirmation, deploy with `playbooks/os/deploy/scripts/deploy.sh --business <business> --channel <channel>`.
 10. Verify after deployment and record successful servers, failed servers, failure stages, and remaining risks.
@@ -81,8 +85,9 @@ Do not reimplement these flows unless the existing script is clearly missing a r
 ## OS-Specific Notes
 
 - Use `mainland` and `international` as the public channel names to stay aligned with `media`.
-- Use the business keys from `configs/os.local.json` as the stable internal identifiers. Current user-facing options can be shown as ordered labels such as `存储空间`, `自有硬件`, and `OPPO`.
-- Shared repo and deploy defaults live under `workspace` and `deploy` in `configs/os.local.json`; `bootstrap` keeps the system bootstrap credentials and flags.
+- Use the business keys from `configs/os/businesses.json` as the stable internal identifiers. Current user-facing options can be shown as ordered labels from the `items[]` list such as `存储空间`, `自有硬件`, and `OPPO`.
+- Shared repo and deploy defaults live under `workspace` in `configs/os/index.json` and `deploy` in `configs/os/deploy.json`; auth and bootstrap credentials live in `configs/os/auth.local.json`.
+- QA routing follows the shared bug-resolution preset, while the concrete QA account for each OS business lives in `configs/os/businesses.json` under `items[].qa.account`.
 - Business-level deploy config should stay focused on `channels.<channel>.servers`; `scopeRoots` is optional and narrows the initial code-search area for the Agent.
 - `international` builds must explicitly use `VITE_OS_I18N=true`.
 - SSH / bootstrap / deploy can partially fail per server. Do not hide this. Surface the exact failed servers and failed stages before resolve.

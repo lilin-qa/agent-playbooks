@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/media/businesses.schema.json",
+  "items": [
+    {
+      "key": "player",
+      "label": "播放器",
+      "scopeRoots": [
+        "apps/media-center/src/player"
+      ]
+    }
+  ]
+}

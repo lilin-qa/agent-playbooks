@@ -1,0 +1,64 @@
+{
+  "$schema": "../schemas/os/businesses.schema.json",
+  "items": [
+    {
+      "key": "storage",
+      "label": "存储空间",
+      "qa": {
+        "account": "zenghuankai",
+        "name": "曾环凯"
+      },
+      "scopeRoots": [
+        "apps/os/src/applications/Setting/StorageSpace"
+      ],
+      "channels": {
+        "mainland": {
+          "servers": []
+        },
+        "international": {
+          "servers": [
+            "192.168.9.80"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hardware",
+      "label": "自有硬件",
+      "qa": {
+        "account": "yanyaoyu",
+        "name": "严耀宇"
+      },
+      "channels": {
+        "mainland": {
+          "servers": []
+        },
+        "international": {
+          "servers": []
+        }
+      }
+    },
+    {
+      "key": "oppo",
+      "label": "OPPO",
+      "qa": {
+        "account": "tangyujie",
+        "name": "唐宇杰"
+      },
+      "scopeRoots": [
+        "apps/os/src/pages/biz/oppo"
+      ],
+      "channels": {
+        "mainland": {
+          "servers": [
+            "192.168.9.22",
+            "192.168.9.89"
+          ]
+        },
+        "international": {
+          "servers": []
+        }
+      }
+    }
+  ]
+}

@@ -14,26 +14,24 @@ bash playbooks/os/deploy/scripts/deploy.sh --business storage-space --channel ma
 bash playbooks/os/deploy/scripts/deploy.sh --business storage-space --channel international --dry-run
 ```
 
+批量按业务下所有可部署渠道串行执行：
+
+```bash
+bash playbooks/os/deploy/scripts/deploy-all-channels.sh storage-space
+```
+
 ## Business Model
 
-脚本通过 `configs/os.local.json` 的 `businessOptions` 向上层暴露可选业务，当前推荐至少维护：
+业务选项不再通过单独的 `businessOptions` 维护，而是直接来自 `configs/os/businesses.json` 的 `items[]` 顺序。
 
-- `storage-space` -> 存储空间
-- `hardware` -> 自有硬件
-- `oppo` -> OPPO
+每个业务至少包含：
 
-但只有已在 `businesses.<key>` 下配置好的业务才能真正部署。未配置业务必须直接报错，不能猜默认业务。
+- `key`
+- `label`
+- 可选 `scopeRoots`
+- `channels.<channel>.servers`
 
-配置按职责分组：
-
-- `workspace.root`
-- `workspace.artifactPath`
-- `deploy.sshUser`
-- `deploy.targetDir`
-- `deploy.releaseDir`
-- `deploy.channels.<channel>.buildCommand`
-- `businesses.<business>.channels.<channel>.servers`
-- `businesses.<business>.scopeRoots`（给 Agent 缩小源码搜索范围，部署脚本本身不消费）
+未配置业务必须直接报错，不能猜默认业务。
 
 ## Channel Model
 
@@ -46,25 +44,31 @@ bash playbooks/os/deploy/scripts/deploy.sh --business storage-space --channel in
 
 ## Config Source
 
-脚本从 `configs/os.local.json` 读取：
+脚本默认从 `configs/os/` 读取：
 
-- `businessOptions`
-- `workspace.root`
-- `workspace.artifactPath`
-- `deploy.sshUser`
-- `deploy.targetDir`
-- `deploy.releaseDir`
-- `deploy.channels.<channel>.buildCommand`
-- `businesses.<business>.channels.<channel>.servers`
-- `bootstrap.adminUser`
-- `bootstrap.adminPassword`
-- `bootstrap.rootPassword`
-- `bootstrap.enableRootLogin`
-- `bootstrap.ensureNginxDevMode`
+- `index.json`
+- `deploy.json`
+- `businesses.json`
+- `auth.local.json`
 
-这些都属于本地私有配置，不进 Git。
+实际消费字段：
 
-推荐配置形态：
+- `index.json` 的 `workspace.root`
+- `index.json` 的 `workspace.artifactPath`
+- `deploy.json` 的 `targetDir`
+- `deploy.json` 的 `releaseDir`
+- `deploy.json` 的 `channels.<channel>.buildCommand`
+- `deploy.json` 的 `bootstrap.enableRootLogin`
+- `deploy.json` 的 `bootstrap.ensureNginxDevMode`
+- `businesses.json` 的 `items[].channels.<channel>.servers`
+- `auth.local.json` 的 `sshUser`
+- `auth.local.json` 的 `bootstrap.adminUser`
+- `auth.local.json` 的 `bootstrap.adminPassword`
+- `auth.local.json` 的 `bootstrap.rootPassword`
+
+如需改默认目录，可通过 `OS_CONFIG_DIR` 指向其他配置目录。
+
+## Recommended Shape
 
 ```json
 {
@@ -73,21 +77,39 @@ bash playbooks/os/deploy/scripts/deploy.sh --business storage-space --channel in
     "root": "/path/to/trim-dev",
     "artifactPath": "apps/os/dist"
   },
-  "deploy": {
-    "sshUser": "root",
-    "targetDir": "/usr/trim/",
-    "releaseDir": "/usr/trim/www/",
-    "channels": {
-      "mainland": {
-        "buildCommand": "pnpm build --filter os"
-      },
-      "international": {
-        "buildCommand": "VITE_OS_I18N=true pnpm build --filter os"
-      }
-    }
+  "includes": {
+    "deploy": "./deploy.json",
+    "businesses": "./businesses.json",
+    "auth": "./auth.local.json"
+  }
+}
+```
+
+```json
+{
+  "targetDir": "/usr/trim/",
+  "releaseDir": "/usr/trim/www/",
+  "bootstrap": {
+    "enableRootLogin": true,
+    "ensureNginxDevMode": true
   },
-  "businesses": {
-    "storage-space": {
+  "channels": {
+    "mainland": {
+      "buildCommand": "pnpm build --filter os"
+    },
+    "international": {
+      "buildCommand": "VITE_OS_I18N=true pnpm build --filter os"
+    }
+  }
+}
+```
+
+```json
+{
+  "items": [
+    {
+      "key": "storage-space",
+      "label": "存储空间",
       "scopeRoots": ["apps/os/src/applications/Setting/StorageSpace"],
       "channels": {
         "mainland": {
@@ -95,7 +117,7 @@ bash playbooks/os/deploy/scripts/deploy.sh --business storage-space --channel in
         }
       }
     }
-  }
+  ]
 }
 ```
 

@@ -16,7 +16,7 @@
 
 - 禅道 Bug ID
 - 目标渠道：`mainland` 或 `international`
-- 可选业务 scope key（仅用于缩小源码排查范围，不参与部署）
+- 可选业务 scope key，仅用于缩小源码排查范围，不参与部署
 - 可选的 resolve 备注
 
 ## Flow
@@ -27,7 +27,7 @@
 4. 验证服务是否正常
 5. 调用 `platforms/zentao/scripts/resolve-bug.sh` 回填禅道处理结果
 
-若 `configs/media.local.json` 配置了 `businessOptions` / `businesses.<key>.scopeRoots`，修 Bug 时应优先从对应业务 scope 开始排查；但部署仍然只按 `channel` 执行，不新增 `business` 参数。
+若 `configs/media/businesses.json` 配置了 `items[].scopeRoots`，修 Bug 时应优先从对应业务 scope 开始排查；但部署仍然只按 `channel` 执行，不新增 `business` 参数。
 
 ## Relationship With Queue Workflow
 
@@ -42,7 +42,7 @@
 
 ## Default Resolve Rule
 
-若未手工传入 `--assigned-to`，默认按 `configs/media.local.json` 的 `bugResolution` 决定回转人：
+若未手工传入 `--assigned-to`，默认按 `configs/media/bug-resolution.json` 的 `bugResolution` 决定回转人：
 
 1. 若 `typeValueToLabelMap` 里存在映射，脚本先把 API 返回的 `Bug类型` 底层值归一化成业务标签
 2. `rules` 只按业务标签匹配，并按顺序命中第一条规则

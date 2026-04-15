@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
 QUEUE_STORE_MODULE="$ROOT_DIR/playbooks/media/bugfix/lib/queue-store.js"
 RESOLVE_BUG_SCRIPT="${RESOLVE_BUG_SCRIPT:-$ROOT_DIR/platforms/zentao/scripts/resolve-bug.sh}"
+BUG_RESOLUTION_RULES_FILE="${BUG_RESOLUTION_RULES_FILE:-${MEDIA_CONFIG_DIR:-$ROOT_DIR/configs/media}/bug-resolution.json}"
 ARCHIVE_ROOT="${MEDIA_BUGFIX_ARCHIVE_DIR:-$ROOT_DIR/.state}"
 ARCHIVE_STORE_MODULE="${ARCHIVE_STORE_MODULE:-$ROOT_DIR/platforms/state/archive-store.js}"
 dry_run=0
@@ -28,7 +29,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-DRY_RUN="$dry_run" QUEUE_STORE_MODULE="$QUEUE_STORE_MODULE" RESOLVE_BUG_SCRIPT="$RESOLVE_BUG_SCRIPT" ARCHIVE_ROOT="$ARCHIVE_ROOT" ARCHIVE_STORE_MODULE="$ARCHIVE_STORE_MODULE" node <<'NODE'
+DRY_RUN="$dry_run" QUEUE_STORE_MODULE="$QUEUE_STORE_MODULE" RESOLVE_BUG_SCRIPT="$RESOLVE_BUG_SCRIPT" BUG_RESOLUTION_RULES_FILE="$BUG_RESOLUTION_RULES_FILE" ARCHIVE_ROOT="$ARCHIVE_ROOT" ARCHIVE_STORE_MODULE="$ARCHIVE_STORE_MODULE" node <<'NODE'
 const { spawnSync } = require('node:child_process');
 const store = require(process.env.QUEUE_STORE_MODULE);
 const archiveStore = require(process.env.ARCHIVE_STORE_MODULE);
@@ -110,7 +111,10 @@ for (const item of items) {
 
   const result = spawnSync('bash', [resolveScript, ...args], {
     encoding: 'utf8',
-    env: process.env,
+    env: {
+      ...process.env,
+      BUG_RESOLUTION_RULES_FILE: process.env.BUG_RESOLUTION_RULES_FILE || '',
+    },
   });
 
   if (result.stdout) {

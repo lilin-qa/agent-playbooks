@@ -1,0 +1,75 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": [
+        "/configs/media/index.json",
+        "/configs/examples/media/index.json"
+      ],
+      "url": "./configs/schemas/media/index.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/media/deploy.json",
+        "/configs/examples/media/deploy.json"
+      ],
+      "url": "./configs/schemas/media/deploy.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/media/businesses.json",
+        "/configs/examples/media/businesses.json"
+      ],
+      "url": "./configs/schemas/media/businesses.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/media/auth.local.json",
+        "/configs/examples/media/auth.local.json"
+      ],
+      "url": "./configs/schemas/media/auth.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/media/bug-resolution.json",
+        "/configs/examples/media/bug-resolution.json",
+        "/configs/presets/bug-resolution/*.json"
+      ],
+      "url": "./configs/schemas/media/bug-resolution.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/os/index.json",
+        "/configs/examples/os/index.json"
+      ],
+      "url": "./configs/schemas/os/index.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/os/deploy.json",
+        "/configs/examples/os/deploy.json"
+      ],
+      "url": "./configs/schemas/os/deploy.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/os/businesses.json",
+        "/configs/examples/os/businesses.json"
+      ],
+      "url": "./configs/schemas/os/businesses.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/os/auth.local.json",
+        "/configs/examples/os/auth.local.json"
+      ],
+      "url": "./configs/schemas/os/auth.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/configs/os/bug-resolution.json",
+        "/configs/examples/os/bug-resolution.json"
+      ],
+      "url": "./configs/schemas/os/bug-resolution.schema.json"
+    }
+  ]
+}

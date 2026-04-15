@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
-CONFIG_FILE="${OS_CONFIG_FILE:-$ROOT_DIR/configs/os.local.json}"
+CONFIG_DIR="${OS_CONFIG_DIR:-$ROOT_DIR/configs/os}"
 DEPLOY_SCRIPT="${OS_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT:-$SCRIPT_DIR/deploy.sh}"
 business="${1:-}"
 
@@ -17,47 +17,25 @@ if [[ -z "$business" ]]; then
   usage
 fi
 
-if [[ ! -f "$CONFIG_FILE" ]]; then
-  echo "Missing config file: $CONFIG_FILE" >&2
+if [[ ! -d "$CONFIG_DIR" ]]; then
+  echo "Missing config directory: $CONFIG_DIR" >&2
   exit 1
 fi
 
 validate_business() {
-  BUSINESS="$business" CONFIG_FILE="$CONFIG_FILE" node <<'NODE'
-const fs = require('node:fs');
+  BUSINESS="$business" CONFIG_DIR="$CONFIG_DIR" ROOT_DIR="$ROOT_DIR" node <<'NODE'
+const path = require('node:path');
+const { loadProjectConfig } = require(path.join(process.env.ROOT_DIR, 'platforms/config/lib/load-project-config'));
 
-function fail(message) {
-  process.stderr.write(message + '\n');
+const config = loadProjectConfig({
+  project: 'os',
+  configDir: process.env.CONFIG_DIR,
+});
+const business = String(process.env.BUSINESS || '').trim();
+
+if (!config.businessesByKey[business]) {
+  process.stderr.write(`Unknown business: ${business}\n`);
   process.exit(1);
-}
-
-function clean(value) {
-  if (typeof value !== 'string') return '';
-  const trimmed = value.trim();
-  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
-  return trimmed;
-}
-
-const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
-const business = clean(process.env.BUSINESS);
-
-if (!Array.isArray(config.businessOptions) || config.businessOptions.length === 0) {
-  fail('Missing required field: businessOptions');
-}
-
-const knownBusinesses = new Set(
-  config.businessOptions
-    .map((entry) => (entry && typeof entry.key === 'string' ? clean(entry.key) : ''))
-    .filter(Boolean),
-);
-
-if (!knownBusinesses.has(business)) {
-  fail(`Unknown business: ${business}`);
-}
-
-const businessConfig = config.businesses?.[business];
-if (!businessConfig || typeof businessConfig !== 'object') {
-  fail(`Missing business config: ${business}`);
 }
 NODE
 }
@@ -65,8 +43,9 @@ NODE
 validate_business
 
 list_deployable_channels() {
-  BUSINESS="$business" CONFIG_FILE="$CONFIG_FILE" node <<'NODE'
-const fs = require('node:fs');
+  BUSINESS="$business" CONFIG_DIR="$CONFIG_DIR" ROOT_DIR="$ROOT_DIR" node <<'NODE'
+const path = require('node:path');
+const { loadProjectConfig } = require(path.join(process.env.ROOT_DIR, 'platforms/config/lib/load-project-config'));
 
 function clean(value) {
   if (typeof value !== 'string') return '';
@@ -75,13 +54,21 @@ function clean(value) {
   return trimmed;
 }
 
-const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
+const config = loadProjectConfig({
+  project: 'os',
+  configDir: process.env.CONFIG_DIR,
+});
 const business = clean(process.env.BUSINESS);
-const businessConfig = config.businesses?.[business];
+const businessConfig = config.businessesByKey[business];
 const supportedChannels = ['mainland', 'international'];
 
+if (!businessConfig) {
+  process.stderr.write(`Unknown business: ${business}\n`);
+  process.exit(1);
+}
+
 for (const channel of supportedChannels) {
-  const servers = businessConfig?.channels?.[channel]?.servers;
+  const servers = businessConfig.channels?.[channel]?.servers;
   const deployable = Array.isArray(servers)
     && servers.some((server) => clean(server));
 

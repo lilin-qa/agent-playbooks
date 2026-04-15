@@ -1,0 +1,353 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "relativeJsonPath": {
+      "type": "string",
+      "pattern": "^\\.{1,2}/.+\\.json$",
+      "description": "Relative path from the current config file to another JSON config file.",
+      "examples": [
+        "./deploy.json",
+        "../presets/bug-resolution/default-qa-routing.json"
+      ]
+    },
+    "stringList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "artifactPath"
+      ],
+      "defaultSnippets": [
+        {
+          "label": "Workspace Root And Artifact Path",
+          "body": {
+            "root": "/Users/your-name/Documents/projects/example",
+            "artifactPath": "apps/example/dist"
+          }
+        }
+      ],
+      "properties": {
+        "root": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Absolute path to the local business repository.",
+          "examples": [
+            "/Users/your-name/Documents/projects/trim-inc/media-center"
+          ]
+        },
+        "artifactPath": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Relative path from workspace.root to the build output directory.",
+          "examples": [
+            "apps/media-center/dist"
+          ]
+        }
+      }
+    },
+    "scopeRoots": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      },
+      "description": "Ordered list of source directories to inspect first for this business.",
+      "examples": [
+        [
+          "apps/media-center/src/player"
+        ]
+      ]
+    },
+    "serverList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      },
+      "description": "Ordered list of target servers for the channel.",
+      "examples": [
+        [
+          "192.168.9.89"
+        ]
+      ]
+    },
+    "channelBuildConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "buildCommand"
+      ],
+      "defaultSnippets": [
+        {
+          "label": "Channel Build Command",
+          "body": {
+            "buildCommand": "pnpm build --filter app-name"
+          }
+        }
+      ],
+      "properties": {
+        "buildCommand": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Shell command used to build the target channel.",
+          "examples": [
+            "pnpm build --filter media-center",
+            "VITE_OS_I18N=true pnpm build --filter os"
+          ]
+        }
+      }
+    },
+    "channelBuildWithServersConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "buildCommand",
+        "servers"
+      ],
+      "defaultSnippets": [
+        {
+          "label": "Build Command And Servers",
+          "body": {
+            "buildCommand": "pnpm build --filter media-center",
+            "servers": [
+              "192.168.9.89"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "buildCommand": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Shell command used to build the target channel."
+        },
+        "servers": {
+          "$ref": "#/$defs/serverList",
+          "description": "Ordered list of target servers for the channel."
+        }
+      }
+    },
+    "serverChannelConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "servers"
+      ],
+      "defaultSnippets": [
+        {
+          "label": "Servers Only",
+          "body": {
+            "servers": [
+              "192.168.9.89"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "servers": {
+          "$ref": "#/$defs/serverList",
+          "description": "Ordered list of target servers for the channel."
+        }
+      }
+    },
+    "bootstrapFlags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enableRootLogin",
+        "ensureNginxDevMode"
+      ],
+      "properties": {
+        "enableRootLogin": {
+          "type": "boolean",
+          "description": "Whether bootstrap should temporarily allow root login on the target machine."
+        },
+        "ensureNginxDevMode": {
+          "type": "boolean",
+          "description": "Whether bootstrap should ensure nginx is configured for the dev environment."
+        }
+      }
+    },
+    "bootstrapCredentials": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adminUser",
+        "adminPassword",
+        "rootPassword"
+      ],
+      "properties": {
+        "adminUser": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Bootstrap admin username used on the target environment."
+        },
+        "adminPassword": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Bootstrap admin password used on the target environment."
+        },
+        "rootPassword": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Root password used during bootstrap steps."
+        }
+      }
+    },
+    "qaContact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "ZenTao account or stable identifier for the QA owner."
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Human-readable display name for the QA owner."
+        }
+      },
+      "defaultSnippets": [
+        {
+          "label": "QA Contact",
+          "body": {
+            "account": "qa-account"
+          }
+        }
+      ]
+    },
+    "assignToTarget": {
+      "oneOf": [
+        {
+          "const": "openedBy",
+          "description": "Route back to the bug opener."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "openedBy",
+                "account",
+                "qa"
+              ],
+              "description": "Routing strategy supported by resolve-bug-rules.js."
+            },
+            "account": {
+              "$ref": "#/$defs/nonEmptyString",
+              "description": "Required when kind is account."
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "account"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "account"
+                ]
+              }
+            }
+          ],
+          "defaultSnippets": [
+            {
+              "label": "Assign To QA",
+              "body": {
+                "kind": "qa"
+              }
+            },
+            {
+              "label": "Assign To Specific Account",
+              "body": {
+                "kind": "account",
+                "account": "qa-account"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "bugRuleWhen": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "titleIncludes": {
+          "$ref": "#/$defs/stringList",
+          "description": "Match when the bug title contains any of the listed keywords."
+        },
+        "openedByIn": {
+          "$ref": "#/$defs/stringList",
+          "description": "Match when the opener account is in the listed accounts."
+        },
+        "typeIn": {
+          "$ref": "#/$defs/stringList",
+          "description": "Match when the normalized bug type is in the listed values."
+        },
+        "typeNotIn": {
+          "$ref": "#/$defs/stringList",
+          "description": "Match when the normalized bug type is not in the listed values."
+        }
+      },
+      "defaultSnippets": [
+        {
+          "label": "Match User Feedback In Title",
+          "body": {
+            "titleIncludes": [
+              "用户反馈"
+            ]
+          }
+        }
+      ]
+    },
+    "bugResolutionRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "assignTo"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Stable rule name used for debugging and review."
+        },
+        "when": {
+          "$ref": "#/$defs/bugRuleWhen",
+          "description": "Optional rule conditions. If omitted, the rule acts as a catch-all."
+        },
+        "assignTo": {
+          "$ref": "#/$defs/assignToTarget",
+          "description": "Assignment target used when the rule matches."
+        }
+      },
+      "defaultSnippets": [
+        {
+          "label": "Route User Feedback To QA",
+          "body": {
+            "name": "user-feedback-to-qa",
+            "when": {
+              "titleIncludes": [
+                "用户反馈"
+              ]
+            },
+            "assignTo": {
+              "kind": "qa"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

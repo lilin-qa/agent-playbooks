@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project",
+    "workspace",
+    "includes"
+  ],
+  "defaultSnippets": [
+    {
+      "label": "Media Index Config",
+      "body": {
+        "project": "media",
+        "workspace": {
+          "root": "/Users/your-name/Documents/projects/trim-inc/media-center",
+          "artifactPath": "apps/media-center/dist"
+        },
+        "includes": {
+          "deploy": "./deploy.json",
+          "businesses": "./businesses.json",
+          "auth": "./auth.local.json",
+          "bugResolution": "./bug-resolution.json"
+        }
+      }
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional schema path used by the editor."
+    },
+    "project": {
+      "const": "media",
+      "description": "Project identifier."
+    },
+    "workspace": {
+      "$ref": "../shared/common.schema.json#/$defs/workspace",
+      "description": "Workspace root and build artifact settings."
+    },
+    "includes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deploy",
+        "businesses",
+        "auth"
+      ],
+      "description": "Relative paths to the modular media config files.",
+      "defaultSnippets": [
+        {
+          "label": "Include Paths",
+          "body": {
+            "deploy": "./deploy.json",
+            "businesses": "./businesses.json",
+            "auth": "./auth.local.json",
+            "bugResolution": "./bug-resolution.json"
+          }
+        }
+      ],
+      "properties": {
+        "deploy": {
+          "$ref": "../shared/common.schema.json#/$defs/relativeJsonPath",
+          "description": "Relative path to deploy settings."
+        },
+        "businesses": {
+          "$ref": "../shared/common.schema.json#/$defs/relativeJsonPath",
+          "description": "Relative path to business metadata."
+        },
+        "auth": {
+          "$ref": "../shared/common.schema.json#/$defs/relativeJsonPath",
+          "description": "Relative path to local auth credentials."
+        },
+        "bugResolution": {
+          "$ref": "../shared/common.schema.json#/$defs/relativeJsonPath",
+          "description": "Optional relative path to bug routing rules."
+        }
+      }
+    }
+  }
+}

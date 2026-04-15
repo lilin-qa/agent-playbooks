@@ -1,0 +1,4 @@
+{
+  "$schema": "../../schemas/media/auth.schema.json",
+  "sshUser": "root"
+}

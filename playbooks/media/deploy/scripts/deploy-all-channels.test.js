@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync, chmodSync, readFileSync } = require('node:fs');
+const { mkdtempSync, writeFileSync, chmodSync, readFileSync, mkdirSync } = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
@@ -12,10 +12,65 @@ function makeTempDir(prefix) {
   return mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-function writeConfig(dir, config) {
-  const filePath = path.join(dir, 'media.local.json');
-  writeFileSync(filePath, JSON.stringify(config, null, 2), 'utf8');
-  return filePath;
+function mergeConfig(base, overrides) {
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+    return overrides === undefined ? base : overrides;
+  }
+
+  const result = { ...base };
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value && typeof value === 'object' && !Array.isArray(value) && result[key] && typeof result[key] === 'object' && !Array.isArray(result[key])) {
+      result[key] = mergeConfig(result[key], value);
+      continue;
+    }
+    result[key] = value;
+  }
+  return result;
+}
+
+function writeConfig(dir, overrides = {}) {
+  const configDir = path.join(dir, 'media');
+  mkdirSync(configDir, { recursive: true });
+  const indexConfig = mergeConfig({
+    project: 'media',
+    workspace: {
+      root: '/tmp/media-project',
+      artifactPath: 'apps/media-center/dist',
+    },
+    includes: {
+      deploy: './deploy.json',
+      businesses: './businesses.json',
+      auth: './auth.local.json',
+    },
+  }, overrides.index || {});
+  const deployConfig = mergeConfig({
+    targetDir: '/var/apps/trim.media/target/static',
+    channels: {
+      mainland: {
+        buildCommand: 'echo build-mainland',
+        servers: ['server-main'],
+      },
+      international: {
+        buildCommand: 'echo build-international',
+        servers: ['server-intl'],
+      },
+    },
+  }, overrides.deploy || {});
+  if (overrides.deploy && Object.prototype.hasOwnProperty.call(overrides.deploy, 'channels')) {
+    deployConfig.channels = overrides.deploy.channels;
+  }
+  const authConfig = mergeConfig({
+    sshUser: 'root',
+  }, overrides.auth || {});
+  const businessesConfig = mergeConfig({
+    items: [],
+  }, overrides.businesses || {});
+
+  writeFileSync(path.join(configDir, 'index.json'), JSON.stringify(indexConfig, null, 2), 'utf8');
+  writeFileSync(path.join(configDir, 'deploy.json'), JSON.stringify(deployConfig, null, 2), 'utf8');
+  writeFileSync(path.join(configDir, 'auth.local.json'), JSON.stringify(authConfig, null, 2), 'utf8');
+  writeFileSync(path.join(configDir, 'businesses.json'), JSON.stringify(businessesConfig, null, 2), 'utf8');
+  return configDir;
 }
 
 function writeFakeDeployScript(dir, body = 'printf "%s\\n" "$*" >> "$MEDIA_DEPLOY_LOG"') {
@@ -44,36 +99,17 @@ function runDeployAllChannels(env = {}) {
 }
 
 function makeMediaConfig() {
-  return {
-    workspace: {
-      root: '/tmp/media-project',
-      artifactPath: 'apps/media-center/dist',
-    },
-    deploy: {
-      sshUser: 'root',
-      targetDir: '/var/apps/trim.media/target/static',
-      channels: {
-        mainland: {
-          buildCommand: 'echo build-mainland',
-          servers: ['server-main'],
-        },
-        international: {
-          buildCommand: 'echo build-international',
-          servers: ['server-intl'],
-        },
-      },
-    },
-  };
+  return {};
 }
 
 test('media deploy-all-channels runs mainland then international', () => {
   const tempDir = makeTempDir('media-deploy-all-');
-  const configFile = writeConfig(tempDir, makeMediaConfig());
+  const configDir = writeConfig(tempDir, makeMediaConfig());
   const logFile = path.join(tempDir, 'deploy.log');
   const deployScript = writeFakeDeployScript(tempDir);
 
   const result = runDeployAllChannels({
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
     MEDIA_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     MEDIA_DEPLOY_LOG: logFile,
   });
@@ -89,10 +125,8 @@ test('media deploy-all-channels runs mainland then international', () => {
 
 test('media deploy-all-channels skips channels without configured servers', () => {
   const tempDir = makeTempDir('media-deploy-all-skip-empty-');
-  const configFile = writeConfig(tempDir, {
-    ...makeMediaConfig(),
+  const configDir = writeConfig(tempDir, {
     deploy: {
-      ...makeMediaConfig().deploy,
       channels: {
         mainland: {
           buildCommand: 'echo build-mainland',
@@ -109,7 +143,7 @@ test('media deploy-all-channels skips channels without configured servers', () =
   const deployScript = writeFakeDeployScript(tempDir);
 
   const result = runDeployAllChannels({
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
     MEDIA_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     MEDIA_DEPLOY_LOG: logFile,
   });
@@ -122,10 +156,8 @@ test('media deploy-all-channels skips channels without configured servers', () =
 
 test('media deploy-all-channels skips channels that are not configured', () => {
   const tempDir = makeTempDir('media-deploy-all-skip-missing-');
-  const configFile = writeConfig(tempDir, {
-    ...makeMediaConfig(),
+  const configDir = writeConfig(tempDir, {
     deploy: {
-      ...makeMediaConfig().deploy,
       channels: {
         mainland: {
           buildCommand: 'echo build-mainland',
@@ -138,7 +170,7 @@ test('media deploy-all-channels skips channels that are not configured', () => {
   const deployScript = writeFakeDeployScript(tempDir);
 
   const result = runDeployAllChannels({
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
     MEDIA_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     MEDIA_DEPLOY_LOG: logFile,
   });
@@ -151,10 +183,8 @@ test('media deploy-all-channels skips channels that are not configured', () => {
 
 test('media deploy-all-channels skips channels whose servers are all commented out', () => {
   const tempDir = makeTempDir('media-deploy-all-skip-commented-');
-  const configFile = writeConfig(tempDir, {
-    ...makeMediaConfig(),
+  const configDir = writeConfig(tempDir, {
     deploy: {
-      ...makeMediaConfig().deploy,
       channels: {
         mainland: {
           buildCommand: 'echo build-mainland',
@@ -171,7 +201,7 @@ test('media deploy-all-channels skips channels whose servers are all commented o
   const deployScript = writeFakeDeployScript(tempDir);
 
   const result = runDeployAllChannels({
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
     MEDIA_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     MEDIA_DEPLOY_LOG: logFile,
   });
@@ -184,7 +214,7 @@ test('media deploy-all-channels skips channels whose servers are all commented o
 
 test('media deploy-all-channels stops before international when mainland fails', () => {
   const tempDir = makeTempDir('media-deploy-all-fail-');
-  const configFile = writeConfig(tempDir, makeMediaConfig());
+  const configDir = writeConfig(tempDir, makeMediaConfig());
   const logFile = path.join(tempDir, 'deploy.log');
   const deployScript = writeFakeDeployScript(
     tempDir,
@@ -192,7 +222,7 @@ test('media deploy-all-channels stops before international when mainland fails',
   );
 
   const result = runDeployAllChannels({
-    MEDIA_CONFIG_FILE: configFile,
+    MEDIA_CONFIG_DIR: configDir,
     MEDIA_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT: deployScript,
     MEDIA_DEPLOY_LOG: logFile,
   });

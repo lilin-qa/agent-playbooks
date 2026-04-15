@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "targetDir",
+    "releaseDir",
+    "bootstrap",
+    "channels"
+  ],
+  "defaultSnippets": [
+    {
+      "label": "OS Deploy Config",
+      "body": {
+        "targetDir": "/usr/trim",
+        "releaseDir": "/usr/trim/www",
+        "bootstrap": {
+          "enableRootLogin": true,
+          "ensureNginxDevMode": true
+        },
+        "channels": {
+          "mainland": {
+            "buildCommand": "pnpm build --filter os"
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional schema path used by the editor."
+    },
+    "targetDir": {
+      "$ref": "../shared/common.schema.json#/$defs/nonEmptyString",
+      "description": "Remote base directory for deploy artifacts."
+    },
+    "releaseDir": {
+      "$ref": "../shared/common.schema.json#/$defs/nonEmptyString",
+      "description": "Remote release directory used by the deploy workflow."
+    },
+    "bootstrap": {
+      "$ref": "../shared/common.schema.json#/$defs/bootstrapFlags",
+      "description": "Bootstrap feature flags applied during deployment."
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Per-channel build commands.",
+      "properties": {
+        "mainland": {
+          "$ref": "../shared/common.schema.json#/$defs/channelBuildConfig",
+          "description": "Mainland channel build settings."
+        },
+        "international": {
+          "$ref": "../shared/common.schema.json#/$defs/channelBuildConfig",
+          "description": "International channel build settings."
+        }
+      }
+    }
+  }
+}

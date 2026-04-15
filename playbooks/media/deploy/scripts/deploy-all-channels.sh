@@ -4,17 +4,18 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
-CONFIG_FILE="${MEDIA_CONFIG_FILE:-$ROOT_DIR/configs/media.local.json}"
+CONFIG_DIR="${MEDIA_CONFIG_DIR:-$ROOT_DIR/configs/media}"
 DEPLOY_SCRIPT="${MEDIA_DEPLOY_ALL_CHANNELS_DEPLOY_SCRIPT:-$SCRIPT_DIR/deploy.sh}"
 
-if [[ ! -f "$CONFIG_FILE" ]]; then
-  echo "Missing config file: $CONFIG_FILE" >&2
+if [[ ! -d "$CONFIG_DIR" ]]; then
+  echo "Missing config directory: $CONFIG_DIR" >&2
   exit 1
 fi
 
 list_deployable_channels() {
-  CONFIG_FILE="$CONFIG_FILE" node <<'NODE'
-const fs = require('node:fs');
+  CONFIG_DIR="$CONFIG_DIR" ROOT_DIR="$ROOT_DIR" node <<'NODE'
+const path = require('node:path');
+const { loadProjectConfig } = require(path.join(process.env.ROOT_DIR, 'platforms/config/lib/load-project-config'));
 
 function clean(value) {
   if (typeof value !== 'string') return '';
@@ -23,7 +24,10 @@ function clean(value) {
   return trimmed;
 }
 
-const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
+const config = loadProjectConfig({
+  project: 'media',
+  configDir: process.env.CONFIG_DIR,
+});
 const deploy = config.deploy || {};
 const supportedChannels = ['mainland', 'international'];
 

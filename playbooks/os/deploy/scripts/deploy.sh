@@ -4,7 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
-CONFIG_FILE="${OS_CONFIG_FILE:-$ROOT_DIR/configs/os.local.json}"
+CONFIG_DIR="${OS_CONFIG_DIR:-$ROOT_DIR/configs/os}"
+PRINT_EXPORTS_SCRIPT="${OS_PRINT_SHELL_EXPORTS_SCRIPT:-$ROOT_DIR/platforms/config/scripts/print-shell-exports.js}"
 
 business=""
 channel=""
@@ -44,101 +45,18 @@ if [[ -z "$channel" ]]; then
   usage
 fi
 
-if [[ ! -f "$CONFIG_FILE" ]]; then
-  echo "Missing config file: $CONFIG_FILE" >&2
+if [[ ! -d "$CONFIG_DIR" ]]; then
+  echo "Missing config directory: $CONFIG_DIR" >&2
   exit 1
 fi
 
 load_config() {
-  BUSINESS="$business" CHANNEL="$channel" CONFIG_FILE="$CONFIG_FILE" node <<'NODE'
-const fs = require('node:fs');
-
-function quote(value) {
-  return `'${String(value).replace(/'/g, `'\\''`)}'`;
-}
-
-function fail(message) {
-  process.stderr.write(message + '\n');
-  process.exit(1);
-}
-
-function clean(value) {
-  if (typeof value !== 'string') return '';
-  const trimmed = value.trim();
-  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
-  return trimmed;
-}
-
-const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
-const business = process.env.BUSINESS;
-const channel = process.env.CHANNEL;
-const businessConfig = config.businesses?.[business];
-const workspace = config.workspace || {};
-const deploy = config.deploy || {};
-const projectChannelConfig = deploy.channels?.[channel] || config.channels?.[channel];
-
-if (!Array.isArray(config.businessOptions) || config.businessOptions.length === 0) {
-  fail('Missing required field: businessOptions');
-}
-
-const knownBusinesses = new Set(
-  config.businessOptions
-    .map((entry) => (entry && typeof entry.key === 'string' ? clean(entry.key) : ''))
-    .filter(Boolean),
-);
-
-if (!knownBusinesses.has(business)) {
-  fail(`Unknown business: ${business}`);
-}
-
-if (!businessConfig || typeof businessConfig !== 'object') {
-  fail(`Missing business config: ${business}`);
-}
-
-const channelConfig = businessConfig.channels?.[channel];
-
-if (!channelConfig) {
-  fail(`Missing channel config for business: ${business} / ${channel}`);
-}
-
-const projectRoot = clean(workspace.root || config.projectRoot);
-const artifactPath = clean(workspace.artifactPath || config.artifactPath);
-const buildCommand = clean(projectChannelConfig?.buildCommand || channelConfig.buildCommand);
-const targetDir = clean(deploy.targetDir || config.targetDir);
-const releaseDir = clean(deploy.releaseDir || config.releaseDir);
-const sshUser = clean(deploy.sshUser || config.sshUser || 'root');
-const bootstrap = config.bootstrap || {};
-const adminUser = clean(bootstrap.adminUser);
-const adminPassword = clean(bootstrap.adminPassword);
-const rootPassword = clean(bootstrap.rootPassword);
-const enableRootLogin = bootstrap.enableRootLogin ?? false;
-const ensureNginxDevMode = bootstrap.ensureNginxDevMode ?? false;
-const servers = Array.isArray(channelConfig.servers)
-  ? channelConfig.servers.map((entry) => clean(entry)).filter(Boolean)
-  : [];
-
-if (!projectRoot) fail('Missing required field: projectRoot');
-if (!artifactPath) fail('Missing required field: artifactPath');
-if (!buildCommand) fail(`Missing required buildCommand for channel: ${channel}`);
-if (!targetDir) fail('Missing required field: targetDir');
-if (!releaseDir) fail('Missing required field: releaseDir');
-if (servers.length === 0) fail(`Missing servers for channel: ${channel}`);
-
-console.log(`export OS_BUSINESS_KEY=${quote(business)}`);
-console.log(`export OS_CHANNEL_NAME=${quote(channel)}`);
-console.log(`export OS_PROJECT_ROOT=${quote(projectRoot)}`);
-console.log(`export OS_ARTIFACT_PATH=${quote(artifactPath)}`);
-console.log(`export OS_BUILD_COMMAND=${quote(buildCommand)}`);
-console.log(`export OS_TARGET_DIR=${quote(targetDir)}`);
-console.log(`export OS_RELEASE_DIR=${quote(releaseDir)}`);
-console.log(`export OS_SSH_USER=${quote(sshUser)}`);
-console.log(`export OS_BOOTSTRAP_ADMIN_USER=${quote(adminUser)}`);
-console.log(`export OS_BOOTSTRAP_ADMIN_PASSWORD=${quote(adminPassword)}`);
-console.log(`export OS_ROOT_PASSWORD=${quote(rootPassword)}`);
-console.log(`export OS_ENABLE_ROOT_LOGIN=${quote(enableRootLogin ? 'true' : 'false')}`);
-console.log(`export OS_ENSURE_NGINX_DEV_MODE=${quote(ensureNginxDevMode ? 'true' : 'false')}`);
-console.log(`export OS_SERVERS=${quote(servers.join('\n'))}`);
-NODE
+  node "$PRINT_EXPORTS_SCRIPT" \
+    --project os \
+    --config-dir "$CONFIG_DIR" \
+    --mode deploy \
+    --business "$business" \
+    --channel "$channel"
 }
 
 config_exports="$(load_config)" || exit 1

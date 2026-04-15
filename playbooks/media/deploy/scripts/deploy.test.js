@@ -12,17 +12,74 @@ function makeTempDir(prefix) {
   return mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-function runDeploy(config, args = []) {
+function mergeConfig(base, overrides) {
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+    return overrides === undefined ? base : overrides;
+  }
+
+  const result = { ...base };
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value && typeof value === 'object' && !Array.isArray(value) && result[key] && typeof result[key] === 'object' && !Array.isArray(result[key])) {
+      result[key] = mergeConfig(result[key], value);
+      continue;
+    }
+    result[key] = value;
+  }
+  return result;
+}
+
+function writeMediaConfig(dir, overrides = {}) {
+  const configDir = path.join(dir, 'config', 'media');
+  mkdirSync(configDir, { recursive: true });
+  const indexConfig = mergeConfig({
+    project: 'media',
+    workspace: {
+      root: '/tmp/media-project',
+      artifactPath: 'apps/media-center/dist',
+    },
+    includes: {
+      deploy: './deploy.json',
+      businesses: './businesses.json',
+      auth: './auth.local.json',
+    },
+  }, overrides.index || {});
+  const deployConfig = mergeConfig({
+    targetDir: '/var/apps/trim.media/target/static',
+    channels: {
+      mainland: {
+        buildCommand: 'echo build-mainland',
+        servers: ['192.168.9.167'],
+      },
+      international: {
+        buildCommand: 'echo build-international',
+        servers: ['192.168.9.80', '192.168.9.239'],
+      },
+    },
+  }, overrides.deploy || {});
+  const authConfig = mergeConfig({
+    sshUser: 'root',
+  }, overrides.auth || {});
+  const businessesConfig = mergeConfig({
+    items: [],
+  }, overrides.businesses || {});
+
+  writeFileSync(path.join(configDir, 'index.json'), JSON.stringify(indexConfig, null, 2));
+  writeFileSync(path.join(configDir, 'deploy.json'), JSON.stringify(deployConfig, null, 2));
+  writeFileSync(path.join(configDir, 'auth.local.json'), JSON.stringify(authConfig, null, 2));
+  writeFileSync(path.join(configDir, 'businesses.json'), JSON.stringify(businessesConfig, null, 2));
+  return configDir;
+}
+
+function runDeploy(configOverrides, args = []) {
   const tempDir = makeTempDir('media-deploy-test-');
-  const configPath = path.join(tempDir, 'media.local.json');
-  writeFileSync(configPath, JSON.stringify(config, null, 2));
+  const configDir = writeMediaConfig(tempDir, configOverrides);
 
   return spawnSync('bash', [deployScript, ...args], {
     cwd: repoRoot,
     encoding: 'utf8',
     env: {
       ...process.env,
-      MEDIA_CONFIG_FILE: configPath,
+      MEDIA_CONFIG_DIR: configDir,
     },
   });
 }
@@ -31,13 +88,13 @@ test('deploy rejects turbo wrapper build commands during dry run', () => {
   const projectRoot = makeTempDir('media-project-');
   const result = runDeploy(
     {
-      workspace: {
-        root: projectRoot,
-        artifactPath: 'apps/media-center/dist',
+      index: {
+        workspace: {
+          root: projectRoot,
+          artifactPath: 'apps/media-center/dist',
+        },
       },
       deploy: {
-        sshUser: 'root',
-        targetDir: '/var/apps/trim.media/target/static',
         channels: {
           mainland: {
             buildCommand: 'pnpm build:mc:mainland',
@@ -59,13 +116,13 @@ test('deploy aborts when mainland build artifacts still contain international na
 
   const result = runDeploy(
     {
-      workspace: {
-        root: projectRoot,
-        artifactPath: 'apps/media-center/dist',
+      index: {
+        workspace: {
+          root: projectRoot,
+          artifactPath: 'apps/media-center/dist',
+        },
       },
       deploy: {
-        sshUser: 'root',
-        targetDir: '/var/apps/trim.media/target/static',
         channels: {
           mainland: {
             buildCommand:
@@ -86,14 +143,14 @@ test('deploy accepts grouped config without business scopes during dry run', () 
   const projectRoot = makeTempDir('media-project-');
   const result = runDeploy(
     {
-      project: 'media',
-      workspace: {
-        root: projectRoot,
-        artifactPath: 'apps/media-center/dist',
+      index: {
+        project: 'media',
+        workspace: {
+          root: projectRoot,
+          artifactPath: 'apps/media-center/dist',
+        },
       },
       deploy: {
-        sshUser: 'root',
-        targetDir: '/var/apps/trim.media/target/static',
         channels: {
           mainland: {
             buildCommand: 'echo build-mainland',
@@ -115,14 +172,14 @@ test('deploy dry run ignores server entries commented with double slash', () => 
   const projectRoot = makeTempDir('media-project-');
   const result = runDeploy(
     {
-      project: 'media',
-      workspace: {
-        root: projectRoot,
-        artifactPath: 'apps/media-center/dist',
+      index: {
+        project: 'media',
+        workspace: {
+          root: projectRoot,
+          artifactPath: 'apps/media-center/dist',
+        },
       },
       deploy: {
-        sshUser: 'root',
-        targetDir: '/var/apps/trim.media/target/static',
         channels: {
           mainland: {
             buildCommand: 'echo build-mainland',

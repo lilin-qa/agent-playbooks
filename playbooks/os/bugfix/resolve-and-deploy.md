@@ -18,7 +18,11 @@
 
 - `platforms/zentao/references/overview.md`
 - `playbooks/os/deploy/overview.md`
-- `configs/os.local.json`
+- `configs/os/index.json`
+- `configs/os/deploy.json`
+- `configs/os/businesses.json`
+- `configs/os/auth.local.json`
+- `configs/os/bug-resolution.json`
 
 ## Flow
 
@@ -38,10 +42,13 @@
 - 当前用户交互层可以展示数字选项，但脚本层最终必须落到稳定 key，例如 `storage-space`
 - `mainland` 默认使用 `pnpm build --filter os`
 - `international` 默认使用 `VITE_OS_I18N=true pnpm build --filter os`
-- 构建命令来自 `configs/os.local.json` 的 `deploy.channels.<channel>.buildCommand`
-- 目标机器列表来自 `configs/os.local.json` 的 `businesses.<business>.channels.<channel>.servers`
-- 源码根目录与产物目录分别来自 `configs/os.local.json` 的 `workspace.root` 与 `workspace.artifactPath`
-- 如果 `businesses.<business>.scopeRoots` 已配置，源码排查与修复优先从这些目录开始，再按实际依赖扩散
+- 构建命令来自 `configs/os/deploy.json` 的 `channels.<channel>.buildCommand`
+- 目标机器列表来自 `configs/os/businesses.json` 的 `items[].channels.<channel>.servers`
+- 默认回转 QA 也来自 `configs/os/businesses.json` 的 `items[].qa.account`
+- 源码根目录与产物目录分别来自 `configs/os/index.json` 的 `workspace.root` 与 `workspace.artifactPath`
+- 若 `items[].scopeRoots` 已配置，源码排查与修复优先从这些目录开始，再按实际依赖扩散
+- 认证与 bootstrap 账号密码来自 `configs/os/auth.local.json`
+- 共享回转规则来自 `configs/os/bug-resolution.json`，并通过 preset 复用 media 同一套 QA 路由逻辑
 - 不允许继续依赖仓库外脚本作为正式入口
 
 ## Failure Handling

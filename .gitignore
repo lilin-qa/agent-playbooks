@@ -1,9 +1,11 @@
-# Local secrets and machine-specific configuration
-configs/*.local.json
+# Local auth and machine-specific secrets
+configs/*/auth.local.json
+configs/zentao.local.json
 docs/plans/
 
 # Common OS noise
 .DS_Store
+node_modules/
 
 # Optional local scratch area
 tmp/

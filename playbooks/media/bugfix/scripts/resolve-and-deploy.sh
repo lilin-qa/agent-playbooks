@@ -7,6 +7,8 @@ ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
 GET_BUG_SCRIPT="$ROOT_DIR/platforms/zentao/scripts/get-bug.sh"
 RESOLVE_BUG_SCRIPT="$ROOT_DIR/platforms/zentao/scripts/resolve-bug.sh"
 DEPLOY_SCRIPT="$ROOT_DIR/playbooks/media/deploy/scripts/deploy.sh"
+CONFIG_DIR="${MEDIA_CONFIG_DIR:-$ROOT_DIR/configs/media}"
+BUG_RESOLUTION_RULES_FILE="${BUG_RESOLUTION_RULES_FILE:-$CONFIG_DIR/bug-resolution.json}"
 
 bug_id=""
 channel=""
@@ -17,14 +19,16 @@ resolved_build=""
 dry_run=0
 
 load_channel_servers() {
-  CONFIG_FILE="${MEDIA_CONFIG_FILE:-$ROOT_DIR/configs/media.local.json}" CHANNEL="$channel" node <<'NODE'
-const fs = require('fs');
+  ROOT_DIR="$ROOT_DIR" CONFIG_DIR="$CONFIG_DIR" CHANNEL="$channel" node <<'NODE'
+const path = require('node:path');
+const { loadProjectConfig } = require(path.join(process.env.ROOT_DIR, 'platforms/config/lib/load-project-config'));
 
-const configPath = process.env.CONFIG_FILE;
+const config = loadProjectConfig({
+  project: 'media',
+  configDir: process.env.CONFIG_DIR,
+});
 const channel = process.env.CHANNEL;
-const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-const deploy = config.deploy || {};
-const channelConfig = deploy.channels?.[channel] || config.channels?.[channel];
+const channelConfig = config.deploy?.channels?.[channel];
 const servers = Array.isArray(channelConfig?.servers) ? channelConfig.servers : [];
 process.stdout.write(servers.join(', '));
 NODE
@@ -114,6 +118,6 @@ if [[ -n "$resolved_build" ]]; then
   resolve_args+=(--resolved-build "$resolved_build")
 fi
 
-bash "$RESOLVE_BUG_SCRIPT" "${resolve_args[@]}"
+BUG_RESOLUTION_RULES_FILE="$BUG_RESOLUTION_RULES_FILE" bash "$RESOLVE_BUG_SCRIPT" "${resolve_args[@]}"
 
 echo "Bug #$bug_id resolved after deploying channel: $channel"

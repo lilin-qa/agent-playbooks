@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schemas/os/auth.schema.json",
+  "sshUser": "root",
+  "bootstrap": {
+    "adminUser": "anna",
+    "adminPassword": "replace-with-local-secret",
+    "rootPassword": "replace-with-local-secret"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "bugResolution": {
+    "defaultAssignTo": "openedBy",
+    "typeValueToLabelMap": {
+      "3": "ui补充",
+      "ui": "UI还原"
+    },
+    "rules": [
+      {
+        "name": "user-feedback-to-qa",
+        "when": {
+          "titleIncludes": [
+            "用户反馈"
+          ]
+        },
+        "assignTo": {
+          "kind": "qa"
+        }
+      },
+      {
+        "name": "product-or-design-non-ui-to-qa",
+        "when": {
+          "openedByIn": [],
+          "typeNotIn": [
+            "ui补充",
+            "UI还原"
+          ]
+        },
+        "assignTo": {
+          "kind": "qa"
+        }
+      }
+    ]
+  }
+}

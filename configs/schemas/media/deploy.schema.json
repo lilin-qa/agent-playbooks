@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "targetDir",
+    "channels"
+  ],
+  "defaultSnippets": [
+    {
+      "label": "Media Deploy Config",
+      "body": {
+        "targetDir": "/srv/media-center",
+        "channels": {
+          "mainland": {
+            "buildCommand": "pnpm build --filter media-center",
+            "servers": [
+              "192.168.9.89"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional schema path used by the editor."
+    },
+    "targetDir": {
+      "$ref": "../shared/common.schema.json#/$defs/nonEmptyString",
+      "description": "Remote directory where the deploy artifact should be copied."
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Per-channel build commands and target servers.",
+      "properties": {
+        "mainland": {
+          "$ref": "../shared/common.schema.json#/$defs/channelBuildWithServersConfig",
+          "description": "Mainland channel deploy settings."
+        },
+        "international": {
+          "$ref": "../shared/common.schema.json#/$defs/channelBuildWithServersConfig",
+          "description": "International channel deploy settings."
+        }
+      }
+    }
+  }
+}

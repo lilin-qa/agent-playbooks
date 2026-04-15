@@ -7,15 +7,32 @@
 - 影视业务当前有两个渠道：`mainland` 和 `international`
 - 两个渠道必须分别构建，分别部署
 - 不允许把同一份构建产物同时部署到两个渠道
-- 渠道服务器列表属于本机私有配置，只放在 `configs/media.local.json`
-- Bug 回转规则也放在 `configs/media.local.json` 的 `bugResolution` 字段里
-- 若配置了 `businessOptions` / `businesses.<key>.scopeRoots`，它们只用于 AI 修 Bug 时缩小源码搜索范围，不改变部署粒度
+- 渠道服务器列表放在 `configs/media/deploy.json`
+- SSH 用户放在 `configs/media/auth.local.json`
+- Bug 回转规则放在 `configs/media/bug-resolution.json`
+- 若配置了 `businesses.items[].scopeRoots`，它们只用于 AI 修 Bug 时缩小源码搜索范围，不改变部署粒度
 - 禅道标题前缀如 `【国际化】`、`【影视】` 只用于阅读，不作为部署渠道选择依据
 - 本地批量修 Bug 的运行态放在 `.state/`，不进仓库
 
 ## Local Config
 
-`configs/media.local.json` 使用 `workspace + deploy + bugResolution` 结构；可选的业务 scope 放在 `businessOptions` 和 `businesses`：
+`media` 现改为目录式配置：
+
+- `configs/media/index.json`
+- `configs/media/deploy.json`
+- `configs/media/businesses.json`
+- `configs/media/auth.local.json`
+- `configs/media/bug-resolution.json`
+
+其中：
+
+- `index.json` 只放 `project`、`workspace` 和 `includes`
+- `deploy.json` 放渠道构建命令、目标目录和渠道服务器
+- `businesses.json` 放按顺序维护的业务 scope 列表
+- `auth.local.json` 放 `sshUser`
+- `bug-resolution.json` 放禅道默认回转规则
+
+`index.json` 示例：
 
 ```json
 {
@@ -24,20 +41,38 @@
     "root": "/path/to/media",
     "artifactPath": "apps/media-center/dist"
   },
-  "deploy": {
-    "sshUser": "root",
-    "targetDir": "/var/apps/trim.media/target/static",
-    "channels": {
-      "mainland": {
-        "buildCommand": "turbo run build --filter='media-center^...' && pnpm -F media-center build:mainland",
-        "servers": ["192.168.9.167"]
-      },
-      "international": {
-        "buildCommand": "turbo run build --filter='media-center^...' && pnpm -F media-center build:international",
-        "servers": ["192.168.9.80", "192.168.9.239"]
-      }
+  "includes": {
+    "deploy": "./deploy.json",
+    "businesses": "./businesses.json",
+    "auth": "./auth.local.json",
+    "bugResolution": "./bug-resolution.json"
+  }
+}
+```
+
+`deploy.json` 示例：
+
+```json
+{
+  "targetDir": "/var/apps/trim.media/target/static",
+  "channels": {
+    "mainland": {
+      "buildCommand": "turbo run build --filter='media-center^...' && pnpm -F media-center build:mainland",
+      "servers": ["192.168.9.167"]
+    },
+    "international": {
+      "buildCommand": "turbo run build --filter='media-center^...' && pnpm -F media-center build:international",
+      "servers": ["192.168.9.80", "192.168.9.239"]
     }
   }
+}
+```
+
+`auth.local.json` 示例：
+
+```json
+{
+  "sshUser": "root"
 }
 ```
 
@@ -45,25 +80,46 @@
 
 ```json
 {
-  "businessOptions": [
-    { "key": "media-library", "label": "媒体库" },
-    { "key": "player", "label": "播放器" }
-  ],
-  "businesses": {
-    "player": {
+  "items": [
+    {
+      "key": "media-library",
+      "label": "媒体库",
+      "scopeRoots": ["apps/media-center/src/pages/library"]
+    },
+    {
+      "key": "player",
+      "label": "播放器",
       "scopeRoots": ["apps/media-center/src/player"]
+    }
+  ]
+}
+```
+
+未配置 `businesses.json` 也不影响 deploy、queue deploy 或 resolve。
+
+`bug-resolution.json` 用于默认回转策略：
+
+- 当前推荐通过 `extends` 复用共享 QA 路由 preset
+- 业务侧只需要覆盖自己的 `qa.account`
+- 共享 preset 仍然负责：
+  - `typeValueToLabelMap`：把 API 返回的底层类型值归一化成业务标签；规则仍然只写 label
+  - `rules`：按顺序匹配，命中第一条即决定回转人
+  - `defaultAssignTo`：未命中任何规则时的默认回转目标，当前使用 `openedBy`
+
+当前示例：
+
+```json
+{
+  "extends": "../presets/bug-resolution/default-qa-routing.json",
+  "bugResolution": {
+    "qa": {
+      "account": "duling"
     }
   }
 }
 ```
 
-未配置 `businessOptions` / `businesses` 也不影响 deploy、queue deploy 或 resolve。
-
-`bugResolution` 用于默认回转策略：
-
-- `typeValueToLabelMap`：把 API 返回的底层类型值归一化成业务标签；规则仍然只写 label
-- `rules`：按顺序匹配，命中第一条即决定回转人
-- `defaultAssignTo`：未命中任何规则时的默认回转目标，当前使用 `openedBy`
+`auth.local.json` 默认不提交，其他 JSON 是否提交由仓库使用者自行决定。
 
 ## Workflow Split
 

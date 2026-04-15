@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schemas/media/bug-resolution.schema.json",
+  "extends": "../../presets/bug-resolution/default-qa-routing.json",
+  "bugResolution": {
+    "qa": {
+      "account": "qa-account"
+    }
+  }
+}

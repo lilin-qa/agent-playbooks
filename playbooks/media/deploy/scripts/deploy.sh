@@ -4,7 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
-CONFIG_FILE="${MEDIA_CONFIG_FILE:-$ROOT_DIR/configs/media.local.json}"
+CONFIG_DIR="${MEDIA_CONFIG_DIR:-$ROOT_DIR/configs/media}"
+PRINT_EXPORTS_SCRIPT="${MEDIA_PRINT_SHELL_EXPORTS_SCRIPT:-$ROOT_DIR/platforms/config/scripts/print-shell-exports.js}"
 
 channel=""
 dry_run=0
@@ -31,61 +32,17 @@ if [[ -z "$channel" ]]; then
   exit 1
 fi
 
-if [[ ! -f "$CONFIG_FILE" ]]; then
-  echo "Missing config file: $CONFIG_FILE" >&2
+if [[ ! -d "$CONFIG_DIR" ]]; then
+  echo "Missing config directory: $CONFIG_DIR" >&2
   exit 1
 fi
 
 load_config() {
-  CHANNEL="$channel" CONFIG_FILE="$CONFIG_FILE" node <<'NODE'
-const fs = require('fs');
-
-function quote(value) {
-  return `'${String(value).replace(/'/g, `'\\''`)}'`;
-}
-
-function fail(message) {
-  process.stderr.write(message + '\n');
-  process.exit(1);
-}
-
-function clean(value) {
-  if (typeof value !== 'string') return '';
-  const trimmed = value.trim();
-  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
-  return trimmed;
-}
-
-const config = JSON.parse(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'));
-const channel = process.env.CHANNEL;
-const workspace = config.workspace || {};
-const deploy = config.deploy || {};
-const channelConfig = deploy.channels?.[channel] || config.channels?.[channel];
-
-if (!channelConfig) {
-  fail(`Unknown channel: ${channel}`);
-}
-
-const projectRoot = clean(workspace.root || config.projectRoot);
-const artifactPath = clean(workspace.artifactPath || channelConfig.artifactPath || config.artifactPath);
-const buildCommand = clean(channelConfig.buildCommand);
-const targetDir = clean(deploy.targetDir || channelConfig.targetDir || config.targetDir);
-const sshUser = clean(deploy.sshUser || channelConfig.sshUser || config.sshUser || 'root');
-const servers = Array.isArray(channelConfig.servers) ? channelConfig.servers.map(clean).filter(Boolean) : [];
-
-if (!projectRoot) fail('Missing required field: projectRoot');
-if (!artifactPath) fail('Missing required field: artifactPath');
-if (!buildCommand) fail(`Missing required buildCommand for channel: ${channel}`);
-if (!targetDir) fail('Missing required field: targetDir');
-if (servers.length === 0) fail(`Missing servers for channel: ${channel}`);
-
-console.log(`export MEDIA_PROJECT_ROOT=${quote(projectRoot)}`);
-console.log(`export MEDIA_ARTIFACT_PATH=${quote(artifactPath)}`);
-console.log(`export MEDIA_BUILD_COMMAND=${quote(buildCommand)}`);
-console.log(`export MEDIA_TARGET_DIR=${quote(targetDir)}`);
-console.log(`export MEDIA_SSH_USER=${quote(sshUser)}`);
-console.log(`export MEDIA_SERVERS=${quote(servers.join('\n'))}`);
-NODE
+  node "$PRINT_EXPORTS_SCRIPT" \
+    --project media \
+    --config-dir "$CONFIG_DIR" \
+    --mode deploy \
+    --channel "$channel"
 }
 
 config_exports="$(load_config)" || exit 1

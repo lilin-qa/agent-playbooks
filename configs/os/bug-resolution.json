@@ -1,0 +1,5 @@
+{
+  "$schema": "../schemas/os/bug-resolution.schema.json",
+  "extends": "../presets/bug-resolution/default-qa-routing.json",
+  "bugResolution": {}
+}
