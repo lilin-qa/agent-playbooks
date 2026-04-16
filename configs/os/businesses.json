@@ -26,7 +26,9 @@
       ],
       "channels": {
         "mainland": {
-          "servers": []
+          "servers": [
+            "192.168.9.80"
+          ]
         },
         "international": {
           "servers": []
@@ -178,7 +180,9 @@
       ],
       "channels": {
         "mainland": {
-          "servers": []
+          "servers": [
+            "192.168.9.80"
+          ]
         },
         "international": {
           "servers": []

@@ -55,18 +55,27 @@ function getServers(channelConfig) {
     : [];
 }
 
+function getOverrideServers(value) {
+  return Array.from(new Set(
+    String(value || '')
+      .split(/[\n,]/)
+      .map((entry) => clean(entry))
+      .filter(Boolean)
+  ));
+}
+
 function printExport(name, value) {
   process.stdout.write(`export ${name}=${quote(value)}\n`);
 }
 
-function printOsDeployExports(config, business, channel) {
-  const businessConfig = config.businessesByKey[business];
-  if (!businessConfig) {
+function printOsDeployExports(config, business, channel, options = {}) {
+  const businessConfig = business ? config.businessesByKey[business] : null;
+  if (business && !businessConfig) {
     fail(`Unknown business: ${business}`);
   }
 
-  const channelConfig = businessConfig.channels?.[channel];
-  if (!channelConfig) {
+  const channelConfig = businessConfig?.channels?.[channel];
+  if (!options.serversOverride?.length && business && !channelConfig) {
     fail(`Missing channel config for business: ${business} / ${channel}`);
   }
 
@@ -75,7 +84,9 @@ function printOsDeployExports(config, business, channel) {
     fail(`Missing required buildCommand for channel: ${channel}`);
   }
 
-  const servers = getServers(channelConfig);
+  const servers = options.serversOverride?.length
+    ? options.serversOverride
+    : getServers(channelConfig);
   const projectRoot = clean(config.workspace.root);
   const artifactPath = clean(config.workspace.artifactPath);
   const buildCommand = clean(deployChannel.buildCommand);
@@ -96,7 +107,7 @@ function printOsDeployExports(config, business, channel) {
   if (!releaseDir) fail('Missing required field: deploy.releaseDir');
   if (servers.length === 0) fail(`Missing servers for channel: ${channel}`);
 
-  printExport('OS_BUSINESS_KEY', business);
+  printExport('OS_BUSINESS_KEY', options.batchLabel || business || '');
   printExport('OS_CHANNEL_NAME', channel);
   printExport('OS_PROJECT_ROOT', projectRoot);
   printExport('OS_ARTIFACT_PATH', artifactPath);
@@ -152,7 +163,15 @@ function main() {
   }
 
   if (project === 'os') {
-    printOsDeployExports(config, requireArg(args, 'business'), channel);
+    const serversOverride = getOverrideServers(args['servers-override']);
+    const business = clean(args.business);
+    if (!business && serversOverride.length === 0) {
+      fail('Missing required argument: --business');
+    }
+    printOsDeployExports(config, business, channel, {
+      serversOverride,
+      batchLabel: clean(args['batch-label']),
+    });
     return;
   }
 

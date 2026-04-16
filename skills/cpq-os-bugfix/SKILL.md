@@ -9,7 +9,9 @@ description: Use when handling an os business Bug through the local agent-playbo
 
 Use this skill to run the `os` Bug 修复闭环 against the local `agent-playbooks` repo without inventing a parallel workflow.
 
-For this skill, a Bug is not complete until `resolve-and-archive.sh` has both resolved the Bug and produced the `.state/os/archive/...-resolved.json` record for later statistics.
+For this skill, the normal closeout path is the local queue workflow. A Bug is expected to be queued after verification, then moved through batch deploy and batch resolve. Do not treat direct single-Bug deploy / resolve as the default path for this skill.
+
+For this skill, a Bug is not complete until queue closeout has resolved the Bug, produced the `.state/os/archive/...-resolved.json` record, and removed the Bug from the active OS queue.
 
 Treat deploy and ZenTao resolve as sensitive operations. You MUST stop for human confirmation before each one.
 
@@ -38,14 +40,15 @@ Read these files before taking action:
 
 1. `<repo-root>/platforms/zentao/references/overview.md`
 2. `<repo-root>/platforms/zentao/references/resolve-comment-guidelines.md`
-3. `<repo-root>/playbooks/os/bugfix/resolve-and-deploy.md`
-4. `<repo-root>/playbooks/os/deploy/overview.md`
-5. `<repo-root>/configs/zentao.local.json`
-6. `<repo-root>/configs/os/index.json`
-7. `<repo-root>/configs/os/deploy.json`
-8. `<repo-root>/configs/os/businesses.json`
-9. `<repo-root>/configs/os/auth.local.json`
-10. `<repo-root>/configs/os/bug-resolution.json`
+3. `<repo-root>/playbooks/os/bugfix/queue-workflow.md`
+4. `<repo-root>/playbooks/os/bugfix/resolve-and-deploy.md`
+5. `<repo-root>/playbooks/os/deploy/overview.md`
+6. `<repo-root>/configs/zentao.local.json`
+7. `<repo-root>/configs/os/index.json`
+8. `<repo-root>/configs/os/deploy.json`
+9. `<repo-root>/configs/os/businesses.json`
+10. `<repo-root>/configs/os/auth.local.json`
+11. `<repo-root>/configs/os/bug-resolution.json`
 
 If the task involves ZenTao API details, also load the global `zentao-api` skill before executing requests.
 
@@ -60,10 +63,16 @@ Prefer existing scripts over handwritten replacements:
 - `platforms/zentao/scripts/get-token.sh`
 - `platforms/zentao/scripts/get-bug.sh`
 - `platforms/zentao/scripts/resolve-bug.sh`
+- `playbooks/os/bugfix/scripts/queue-bug.sh`
+- `playbooks/os/bugfix/scripts/list-queue.sh`
+- `playbooks/os/bugfix/scripts/deploy-queue.sh`
+- `playbooks/os/bugfix/scripts/resolve-queue.sh`
 - `playbooks/os/deploy/scripts/deploy.sh`
 - `playbooks/os/bugfix/scripts/resolve-and-archive.sh`
 
 Do not use the repo-external script at `/Users/chengpeiquan/Documents/documents/trim-inc/shell/os-deploy.sh` as the formal deploy entrypoint. It is migration reference only.
+
+Do not use `playbooks/os/bugfix/scripts/resolve-and-archive.sh` as the normal closeout path for this skill. It is a low-level manual fallback, not the everyday workflow for `cpq-os-bugfix`.
 
 Do not reimplement these flows unless the existing script is clearly missing a required capability.
 
@@ -76,11 +85,12 @@ Do not reimplement these flows unless the existing script is clearly missing a r
 5. If `configs/os/businesses.json` defines `items[].scopeRoots`, start code search and inspection from those directories before expanding to the full repo.
 6. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
 7. If the business is missing or ambiguous, stop and ask the human to choose from the ordered business list in `configs/os/businesses.json` instead of guessing.
-8. Stop and present a deploy approval summary.
-9. Only after explicit human confirmation, deploy with `playbooks/os/deploy/scripts/deploy.sh --business <business> --channel <channel>`.
-10. Verify after deployment and record successful servers, failed servers, failure stages, and remaining risks.
-11. Stop and present a resolve approval summary.
-12. Only after explicit human confirmation, resolve and archive with `playbooks/os/bugfix/scripts/resolve-and-archive.sh --business <business>` or an equivalent explicit resolve + archive step. Treat the archive file as a required completion artifact, not optional bookkeeping.
+8. Queue the Bug with `playbooks/os/bugfix/scripts/queue-bug.sh`, including business, channel, fix summary, verification commands, verification results, and a Chinese resolve comment draft.
+9. Stop and present a deploy approval summary based on the queue state.
+10. Only after explicit human confirmation, deploy with `playbooks/os/bugfix/scripts/deploy-queue.sh`. If the human did not explicitly restrict the channel, keep the queue workflow default and let it batch every queued channel that has target machines.
+11. Verify after deployment and record successful servers, failed servers, failure stages, and remaining risks.
+12. Stop and present a resolve approval summary based on the queue state.
+13. Only after explicit human confirmation, resolve with `playbooks/os/bugfix/scripts/resolve-queue.sh`.
 
 ## OS-Specific Notes
 
@@ -90,12 +100,13 @@ Do not reimplement these flows unless the existing script is clearly missing a r
 - QA routing follows the shared bug-resolution preset, while the concrete QA account for each OS business lives in `configs/os/businesses.json` under `items[].qa.account`.
 - Business-level deploy config should stay focused on `channels.<channel>.servers`; `scopeRoots` is optional and narrows the initial code-search area for the Agent.
 - `international` builds must explicitly use `VITE_OS_I18N=true`.
+- Queue deploy batches by `channel` and deduplicates identical target machines across queued businesses. If `desktop` and `storage-space` both target `192.168.9.80` on `mainland`, that machine should only receive one actual deploy run for that channel.
 - SSH / bootstrap / deploy can partially fail per server. Do not hide this. Surface the exact failed servers and failed stages before resolve.
 - Partial server failures do not automatically block Bug resolve, but they do change the risk summary that must be shown to the human.
 - Every completed Bug must produce an archive entry under `.state/os/archive/YYYY/MM/DD/HHmmss-resolved.json`.
 - The archive record must preserve debugging workload, not just the final success state. Include verification commands, deploy command, successful servers, failed servers, and failure reasons.
-- `playbooks/os/bugfix/scripts/resolve-and-archive.sh` already wraps `platforms/zentao/scripts/resolve-bug.sh`. Do not describe it as a pre-step before a second separate resolve command.
-- A Bug that resolved in ZenTao but did not leave the archive file is still incomplete for this skill.
+- `playbooks/os/bugfix/scripts/resolve-queue.sh` uses `resolve-and-archive.sh` under the hood for each queued Bug. Do not describe `resolve-and-archive.sh` as a pre-step before a second separate resolve command.
+- A Bug that resolved in ZenTao but did not leave the archive file, or remained in the active OS queue after archive, is still incomplete for this skill.
 
 ## Approval Gates
 
@@ -108,6 +119,7 @@ Before any deploy command, stop and report:
 - Target business
 - Exact verification commands already run
 - Verification results
+- Queue status and queued Bug list
 - Target channel
 - Known risks or gaps
 
@@ -128,6 +140,7 @@ Before resolving the Bug in ZenTao, stop and report:
 - Chinese resolve comment draft
 - Remaining risks
 - Archive payload summary
+- Queue status and pending resolve Bug list
 
 Wait for explicit human approval. No approval means no resolve.
 
@@ -139,10 +152,11 @@ Do not describe resolve as the automatic next step. You must stop after presenti
 - Do not treat “deploy command ran” as proof the Bug can be resolved.
 - Do not hide missing verification behind confident language.
 - Do not skip the human approval gates, even if the user seems to be in a hurry.
+- Do not skip the queue when using this skill. Verified Bugs must enter the local queue before deploy / resolve.
 - Do not collapse the flow into “fix -> deploy -> resolve” in one uninterrupted answer. The approval gates are part of the workflow, not optional narration.
 - Do not write the ZenTao `resolve` comment in English. Explanatory wording must be Chinese, while technical terms may stay in English.
 - Do not skip `.state` archive logging for completed Bugs.
-- Do not report an OS Bug as complete until the `.state/os/archive/...-resolved.json` file has been produced.
+- Do not report an OS Bug as complete until the `.state/os/archive/...-resolved.json` file has been produced and the active OS queue no longer contains the Bug.
 - Do not use the repo-external OS deploy script as the final deploy step.
 - Do not guess the business when the prompt is ambiguous. Stop and let the human choose from the configured ordered list.
 - If deployment happened, do not write only the channel name in the ZenTao `resolve` comment. Write the exact machine list that received the deployment.

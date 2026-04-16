@@ -33,11 +33,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 usage() {
-  echo "Usage: $0 --business <key> --channel <mainland|international> [--dry-run]" >&2
+  echo "Usage: $0 [--business <key>] --channel <mainland|international> [--dry-run]" >&2
   exit 1
 }
 
-if [[ -z "$business" ]]; then
+if [[ -z "$business" && -z "${OS_DEPLOY_SERVERS_OVERRIDE:-}" ]]; then
   usage
 fi
 
@@ -51,12 +51,26 @@ if [[ ! -d "$CONFIG_DIR" ]]; then
 fi
 
 load_config() {
-  node "$PRINT_EXPORTS_SCRIPT" \
-    --project os \
-    --config-dir "$CONFIG_DIR" \
-    --mode deploy \
-    --business "$business" \
+  local -a args=(
+    --project os
+    --config-dir "$CONFIG_DIR"
+    --mode deploy
     --channel "$channel"
+  )
+
+  if [[ -n "$business" ]]; then
+    args+=(--business "$business")
+  fi
+
+  if [[ -n "${OS_DEPLOY_SERVERS_OVERRIDE:-}" ]]; then
+    args+=(--servers-override "$OS_DEPLOY_SERVERS_OVERRIDE")
+  fi
+
+  if [[ -n "${OS_DEPLOY_BATCH_LABEL:-}" ]]; then
+    args+=(--batch-label "$OS_DEPLOY_BATCH_LABEL")
+  fi
+
+  node "$PRINT_EXPORTS_SCRIPT" "${args[@]}"
 }
 
 config_exports="$(load_config)" || exit 1
@@ -75,7 +89,7 @@ local_release_signature=""
 
 print_summary() {
   echo "OS deploy summary"
-  echo "  business: $business"
+  echo "  business: ${OS_BUSINESS_KEY:-<custom server set>}"
   echo "  channel: $channel"
   echo "  projectRoot: $OS_PROJECT_ROOT"
   echo "  sourceDir: $source_dir"
@@ -376,6 +390,46 @@ for server in "${servers[@]}"; do
   success_servers+=("$server")
 done
 
+write_summary_file() {
+  if [[ -z "${OS_DEPLOY_SUMMARY_FILE:-}" ]]; then
+    return
+  fi
+
+  local success_raw=""
+  local failed_raw=""
+  if [[ ${#success_servers[@]} -gt 0 ]]; then
+    success_raw="$(printf '%s\n' "${success_servers[@]}")"
+  fi
+  if [[ ${#failed_entries[@]} -gt 0 ]]; then
+    failed_raw="$(printf '%s\n' "${failed_entries[@]}")"
+  fi
+
+  SUCCESS_SERVERS_RAW="$success_raw" FAILED_ENTRIES_RAW="$failed_raw" node <<'NODE'
+const fs = require('node:fs');
+
+function splitLines(value) {
+  return String(value || '')
+    .split('\n')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+const failedServers = splitLines(process.env.FAILED_ENTRIES_RAW).map((entry) => {
+  const [server = '', stage = '', error = ''] = entry.split('|');
+  return { server, stage, error };
+});
+
+const payload = {
+  business: process.env.OS_BUSINESS_KEY || '',
+  channel: process.env.OS_CHANNEL_NAME || '',
+  successfulServers: splitLines(process.env.SUCCESS_SERVERS_RAW),
+  failedServers,
+};
+
+fs.writeFileSync(process.env.OS_DEPLOY_SUMMARY_FILE, JSON.stringify(payload), 'utf8');
+NODE
+}
+
 echo "Deployment finished"
 echo "  successfully deployed servers: ${#success_servers[@]}"
 if [[ ${#failed_entries[@]} -gt 0 ]]; then
@@ -384,7 +438,9 @@ if [[ ${#failed_entries[@]} -gt 0 ]]; then
     IFS='|' read -r srv stage reason <<< "$entry"
     echo "    - $srv ($stage): $reason"
   done
+  write_summary_file
   exit 1
 fi
 
+write_summary_file
 exit 0

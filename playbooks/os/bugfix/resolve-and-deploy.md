@@ -1,8 +1,8 @@
 # OS Bugfix Resolve And Deploy
 
-适用于 `os` 业务的单 Bug 修复闭环。
+`resolve-and-deploy.sh` 不存在；对于 `os` 来说，这份文档描述的是低层手工场景下的单 Bug 直发入口组合：`deploy.sh` + `resolve-and-archive.sh`。
 
-第一版先对齐 `media` 的使用心智，只保留最小可执行流程，不在这里展开复杂业务线的 QA / 产品 / 设计回转规则。
+日常默认流程请改用 `queue-workflow.md` 里的 queue 模式。只要是通过 `$cpq-os-bugfix` 处理，就应先入 queue，再批量 deploy / resolve。
 
 ## Inputs
 
@@ -17,6 +17,7 @@
 开始处理前至少读取：
 
 - `platforms/zentao/references/overview.md`
+- `playbooks/os/bugfix/queue-workflow.md`
 - `playbooks/os/deploy/overview.md`
 - `configs/os/index.json`
 - `configs/os/deploy.json`
@@ -33,8 +34,9 @@
 5. 部署后执行 smoke / 回归验证
 6. 等待人工确认后，调用 `bash playbooks/os/bugfix/scripts/resolve-and-archive.sh --business <business> ...`
 7. `resolve-and-archive.sh` 内部会显式调用 `platforms/zentao/scripts/resolve-bug.sh`，并把本次闭环归档写入 `.state/os/archive/YYYY/MM/DD/HHmmss-resolved.json`
+8. 如果当前 Bug 原本在 OS queue 里，archive 成功后会同步把它从活跃 queue 中移除，避免残留脏状态
 
-使用 `$cpq-os-bugfix` 时，只有 resolve 成功且 archive 文件实际落地后，才算闭环完成。不能接受“禅道已 resolve，但没有 archive”的结束状态。
+使用 `$cpq-os-bugfix` 时，这不是默认路径。默认路径是 `queue-workflow.md` 中的 queue 闭环。这里保留给手工低层操作，或者需要单 Bug 直发的特殊场景。
 
 ## Deploy Rule
 
@@ -71,4 +73,4 @@
 
 这样后续可以直接从 archive 统计工作量，而不依赖临时聊天记录。
 
-对于 `$cpq-os-bugfix`，archive 不是附加材料，而是完成态的一部分。
+对于 `$cpq-os-bugfix`，archive 不是附加材料，而是完成态的一部分；如果该 Bug 同时存在于 `.state/os/bugfix-queue.local.json`，archive 落地后也必须从活跃 queue 清掉。

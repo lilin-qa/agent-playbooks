@@ -57,7 +57,9 @@
 
 ## 已有流程
 
-### 影视修 BUG
+### 修 BUG
+
+目前支持：系统 os, 影视 media
 
 ```md
 1. 发 BUG 给它，它会用禅道 SKILL 和 API v1 去理解并修复 BUG

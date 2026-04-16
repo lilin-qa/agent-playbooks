@@ -7,6 +7,7 @@ const os = require('node:os');
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 const scriptPath = path.join(__dirname, 'resolve-and-archive.sh');
+const queueStore = require('../lib/queue-store');
 
 function writeOsConfig(dir, businessKey = 'storage-space') {
   const configDir = path.join(dir, 'config', 'os');
@@ -244,4 +245,56 @@ printf '%s' "$BUG_RESOLUTION_CONTEXT_JSON" > "${captureFile}"
   const context = JSON.parse(readFileSync(captureFile, 'utf8'));
   assert.equal(context.qa.account, 'zenghuankai');
   assert.equal(context.business.key, 'storage');
+});
+
+test('resolve-and-archive removes a queued bug after archive succeeds', () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'os-resolve-queue-clear-'));
+  const archiveRoot = path.join(tmp, '.state');
+  const configDir = writeOsConfig(tmp);
+  const queueFile = path.join(tmp, 'bugfix-queue.local.json');
+  const resolveStub = path.join(tmp, 'resolve-bug.sh');
+  queueStore.upsertItem({
+    bugId: 408,
+    title: 'Queued OS bug',
+    business: 'storage-space',
+    channel: 'mainland',
+  }, queueFile);
+  queueStore.markDeployed([408], {
+    deployCommand: 'bash playbooks/os/bugfix/scripts/deploy-queue.sh --channel mainland',
+    successfulServers: ['server-a'],
+    failedServers: [],
+  }, queueFile);
+
+  writeFileSync(
+    resolveStub,
+    '#!/usr/bin/env bash\nset -euo pipefail\necho Resolved "$@"\n',
+    { encoding: 'utf8', mode: 0o755 },
+  );
+
+  const result = spawnSync('bash', [scriptPath,
+    '--bug', '408',
+    '--business', 'storage-space',
+    '--title', 'Queued OS bug',
+    '--channel', 'mainland',
+    '--fix-summary', 'patch',
+    '--verification-commands', 'pnpm test',
+    '--verification-summary', 'tests pass',
+    '--deploy-command', 'bash deploy-queue.sh',
+    '--successful-server', 'server-a',
+    '--comment', 'done'
+  ], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      RESOLVE_BUG_SCRIPT: resolveStub,
+      ARCHIVE_ROOT: archiveRoot,
+      OS_CONFIG_DIR: configDir,
+      OS_BUGFIX_QUEUE_FILE: queueFile,
+    },
+  });
+
+  assert.equal(result.status, 0, `script failed: ${result.stderr || result.stdout}`);
+  const queue = queueStore.readQueue(queueFile);
+  assert.equal(queue.items.length, 0);
 });

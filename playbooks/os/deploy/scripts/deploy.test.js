@@ -194,6 +194,21 @@ test('deploy rejects missing business config', () => {
   assert.match(result.stderr, /Unknown business: hardware/);
 });
 
+test('deploy accepts an explicit server override without requiring a business key', () => {
+  const { configDir } = makeConfig();
+  const result = runDeploy(['--channel', 'mainland', '--dry-run'], {
+    OS_CONFIG_DIR: configDir,
+    OS_DEPLOY_SERVERS_OVERRIDE: 'server-a\nserver-b\nserver-a',
+    OS_DEPLOY_BATCH_LABEL: 'desktop, storage-space',
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /business: desktop, storage-space/);
+  assert.match(result.stdout, /servers \(2\):/);
+  assert.match(result.stdout, /server-a/);
+  assert.match(result.stdout, /server-b/);
+});
+
 test('per-server failure summary continues after a failure', () => {
   const { configDir } = makeConfig({
     businesses: {

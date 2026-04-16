@@ -8,6 +8,8 @@ RESOLVE_BUG_SCRIPT="${RESOLVE_BUG_SCRIPT:-$ROOT_DIR/platforms/zentao/scripts/res
 ARCHIVE_STORE_MODULE="${ARCHIVE_STORE_MODULE:-$ROOT_DIR/platforms/state/archive-store.js}"
 ARCHIVE_ROOT="${ARCHIVE_ROOT:-$ROOT_DIR/.state}"
 OS_CONFIG_DIR="${OS_CONFIG_DIR:-$ROOT_DIR/configs/os}"
+QUEUE_STORE_MODULE="${OS_QUEUE_STORE_MODULE:-$ROOT_DIR/playbooks/os/bugfix/lib/queue-store.js}"
+OS_BUGFIX_QUEUE_FILE="${OS_BUGFIX_QUEUE_FILE:-$ROOT_DIR/.state/os/bugfix-queue.local.json}"
 
 usage() {
   echo "Usage: $0 --bug <id> --business <key> --title <title> --channel <mainland|international> --fix-summary <summary> --verification-commands <cmds> --verification-summary <summary> --deploy-command <cmd> --successful-server <host> --failed-server <host|stage|error> --comment <text>" >&2
@@ -179,7 +181,7 @@ print(json.dumps(params))
 PY
 )"
 
-export ARCHIVE_ROOT ARCHIVE_STORE_MODULE OS_RESOLVE_PARAMS
+export ARCHIVE_ROOT ARCHIVE_STORE_MODULE OS_RESOLVE_PARAMS QUEUE_STORE_MODULE OS_BUGFIX_QUEUE_FILE
 
 node <<'NODE'
 const fs = require('node:fs');
@@ -191,4 +193,16 @@ archiveStore.writeResolvedArchive({
   archiveRoot: process.env.ARCHIVE_ROOT,
   items: [params],
 });
+
+if (process.env.OS_BUGFIX_QUEUE_FILE && fs.existsSync(process.env.OS_BUGFIX_QUEUE_FILE)) {
+  const store = require(process.env.QUEUE_STORE_MODULE);
+  const queue = store.readQueue(process.env.OS_BUGFIX_QUEUE_FILE);
+  const item = queue.items.find((entry) => entry.bugId === params.bugId);
+  if (item && item.status === 'deployed') {
+    store.markResolved([params.bugId], {
+      resolution: 'fixed',
+      comment: params.comment || '',
+    }, process.env.OS_BUGFIX_QUEUE_FILE);
+  }
+}
 NODE
