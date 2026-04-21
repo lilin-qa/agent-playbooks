@@ -22,10 +22,11 @@
 ## Flow
 
 1. 查询 Bug 当前状态与关键字段
-2. 在业务源码仓库内完成代码修复和验证
-3. 调用 `playbooks/media/deploy/scripts/deploy.sh --channel <channel>` 执行单 Bug 对应渠道部署
-4. 验证服务是否正常
-5. 调用 `platforms/zentao/scripts/resolve-bug.sh` 回填禅道处理结果
+2. 若 Bug 涉及设计稿文案与页面文案不一致，先确认线上文案是否来自 `locales/` 目录；对 `locales/` 下已存在且已送审的国际化翻译，不允许在 Bugfix 中直接用设计稿文案覆盖，而应保持产品文案不变并反向推动设计修正设计稿
+3. 在业务源码仓库内完成代码修复和验证
+4. 调用 `playbooks/media/deploy/scripts/deploy.sh --channel <channel>` 执行单 Bug 对应渠道部署
+5. 验证服务是否正常
+6. 调用 `platforms/zentao/scripts/resolve-bug.sh` 回填禅道处理结果
 
 若 `configs/media/businesses.json` 配置了 `items[].scopeRoots`，修 Bug 时应优先从对应业务 scope 开始排查；但部署仍然只按 `channel` 执行，不新增 `business` 参数。
 
@@ -39,6 +40,8 @@
 - `playbooks/media/bugfix/scripts/resolve-queue.sh`
 
 这样可以先把同一时段处理完的单子放入本地池子，统一部署一次后再统一 resolve。即使禅道标题里带有 `【国际化】` 这类前缀，也不要把它当成只发国际版的依据；queue deploy 默认仍按配置里的可部署渠道集合执行。
+
+若遇到设计稿文案与 `locales/` 已送审翻译不一致，也沿用同一条硬规则：不要用设计稿文案覆盖 `locales/`，而应在 Bugfix 后反向推动设计修正文案。
 
 ## Default Resolve Rule
 

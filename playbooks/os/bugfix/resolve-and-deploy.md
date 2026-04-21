@@ -29,14 +29,17 @@
 
 1. 调用 `platforms/zentao/scripts/get-token.sh` 准备禅道认证
 2. 调用 `platforms/zentao/scripts/get-bug.sh --bug <id>` 查询 Bug 当前状态与关键字段
-3. 在业务源码仓库完成修复、验证、构建
-4. 等待人工确认后，调用 `bash playbooks/os/deploy/scripts/deploy.sh --business <business> --channel <mainland|international>`
-5. 部署后执行 smoke / 回归验证
-6. 等待人工确认后，调用 `bash playbooks/os/bugfix/scripts/resolve-and-archive.sh --business <business> ...`
-7. `resolve-and-archive.sh` 内部会显式调用 `platforms/zentao/scripts/resolve-bug.sh`，并把本次闭环归档写入 `.state/os/archive/YYYY/MM/DD/HHmmss-resolved.json`
-8. 如果当前 Bug 原本在 OS queue 里，archive 成功后会同步把它从活跃 queue 中移除，避免残留脏状态
+3. 若 Bug 涉及设计稿文案与页面文案不一致，先确认线上文案是否来自 `locales/` 目录；对 `locales/` 下已存在且已送审的国际化翻译，不允许在 Bugfix 中直接用设计稿文案覆盖，而应保持产品文案不变并反向推动设计修正设计稿
+4. 在业务源码仓库完成修复、验证、构建
+5. 等待人工确认后，调用 `bash playbooks/os/deploy/scripts/deploy.sh --business <business> --channel <mainland|international>`
+6. 部署后执行 smoke / 回归验证
+7. 等待人工确认后，调用 `bash playbooks/os/bugfix/scripts/resolve-and-archive.sh --business <business> ...`
+8. `resolve-and-archive.sh` 内部会显式调用 `platforms/zentao/scripts/resolve-bug.sh`，并把本次闭环归档写入 `.state/os/archive/YYYY/MM/DD/HHmmss-resolved.json`
+9. 如果当前 Bug 原本在 OS queue 里，archive 成功后会同步把它从活跃 queue 中移除，避免残留脏状态
 
 使用 `$cpq-os-bugfix` 时，这不是默认路径。默认路径是 `queue-workflow.md` 中的 queue 闭环。这里保留给手工低层操作，或者需要单 Bug 直发的特殊场景。
+
+若遇到设计稿文案与 `locales/` 已送审翻译不一致，也沿用同一条硬规则：不要用设计稿文案覆盖 `locales/`，而应在 Bugfix 后反向推动设计修正文案。
 
 ## Deploy Rule
 

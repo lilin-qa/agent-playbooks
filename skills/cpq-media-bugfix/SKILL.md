@@ -75,16 +75,17 @@ Do not use `playbooks/media/bugfix/scripts/resolve-and-deploy.sh` as the normal 
 1. Read the required files and extract the Bug ID, any clear business scope hint, and success criteria. Treat decorative title prefixes such as `【国际化】` as noise. Do not use bracketed prefixes as deployment-channel evidence.
 2. Load the global `zentao-api` skill, then prepare ZenTao auth by reusing `platforms/zentao/scripts/get-token.sh`.
 3. Query the Bug and summarize the key fields: title, type, status, openedBy, assignedTo.
-4. Move to the business source repo and implement the fix there.
-5. If `configs/media/businesses.json` defines `items[].scopeRoots` and the current Bug can be tied to one of those business scopes, start code search and inspection from that scope before expanding to the full repo.
-6. If multiple business scopes are configured and the current Bug is still ambiguous, ask the human to choose from the ordered `items[]` list in `configs/media/businesses.json` if narrowing the search space would materially help.
-7. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
-8. Queue the Bug with `playbooks/media/bugfix/scripts/queue-bug.sh`, including fix summary, verification commands, verification results, and a Chinese resolve comment draft.
-9. Stop and present a deploy approval summary based on the queue state.
-10. Only after explicit human confirmation, deploy with `playbooks/media/bugfix/scripts/deploy-queue.sh`. If the human did not explicitly restrict the channel, keep the queue workflow default and let it try every configured channel that has servers.
-11. Verify after deployment.
-12. Stop and present a resolve approval summary based on the queue state.
-13. Only after explicit human confirmation, resolve with `playbooks/media/bugfix/scripts/resolve-queue.sh`.
+4. If the Bug involves UI copy or a design-vs-implementation wording mismatch, inspect whether the shipped copy comes from a `locales/` directory. If an existing i18n translation already exists there, treat it as the reviewed product copy and do not replace it with wording from the design file during Bugfix. Keep the locale text unchanged, fix the Bug without overwriting the reviewed translation, and record that the design draft must be corrected in follow-up.
+5. Move to the business source repo and implement the fix there.
+6. If `configs/media/businesses.json` defines `items[].scopeRoots` and the current Bug can be tied to one of those business scopes, start code search and inspection from that scope before expanding to the full repo.
+7. If multiple business scopes are configured and the current Bug is still ambiguous, ask the human to choose from the ordered `items[]` list in `configs/media/businesses.json` if narrowing the search space would materially help.
+8. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
+9. Queue the Bug with `playbooks/media/bugfix/scripts/queue-bug.sh`, including fix summary, verification commands, verification results, and a Chinese resolve comment draft.
+10. Stop and present a deploy approval summary based on the queue state.
+11. Only after explicit human confirmation, deploy with `playbooks/media/bugfix/scripts/deploy-queue.sh`. If the human did not explicitly restrict the channel, keep the queue workflow default and let it try every configured channel that has servers.
+12. Verify after deployment.
+13. Stop and present a resolve approval summary based on the queue state.
+14. Only after explicit human confirmation, resolve with `playbooks/media/bugfix/scripts/resolve-queue.sh`.
 
 ## Approval Gates
 
@@ -128,6 +129,8 @@ Wait for explicit human approval. No approval means no resolve.
 - Media deploy remains channel-based even if `businesses.json` is configured; do not invent a `--business` deploy parameter.
 - Do not treat title decorations such as `【国际化】` or `【影视】` as valid evidence for choosing deployment channels.
 - Do not bypass the queue by directly calling `deploy.sh` or `resolve-bug.sh` as the normal closeout path for this skill.
+- If reviewed i18n copy already exists under a `locales/` directory, do not overwrite it with wording from the design draft during Bugfix. The shipped locale copy is authoritative for this workflow.
+- If the design draft and reviewed locale copy disagree, fix the Bug without changing the reviewed translation and explicitly push the wording correction back to design. Do not smuggle locale copy changes into a Bugfix closeout.
 - Do not push page-specific presentation logic into shared formatters, utilities, or hooks unless you can justify that the behavior is correct for every caller.
 - Do not expand shared-module responsibilities just to land a quick fix; prefer the narrowest low-coupling change near the affected UI or rendering boundary.
 - If the user raises coupling or layering concerns, restate the revised implementation approach before continuing.

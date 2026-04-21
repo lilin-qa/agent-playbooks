@@ -21,6 +21,15 @@
 
 队列内部会使用 `deployLock` 和 `resolveLock` 做批处理保护，避免同一批条目被并发重复处理。
 
+## I18n Copy Boundary
+
+这是通用硬性要求：
+
+- 若 Bug 涉及设计稿文案与页面文案不一致，先确认线上文案是否来自 `locales/` 目录
+- 对 `locales/` 目录下已存在的国际化翻译，Bugfix 不允许用设计稿文案直接覆盖
+- `locales/` 中已送审翻译视为当前产品发布口径；修 Bug 时应保持该文案不变，并反向推动设计修正设计稿文案
+- 如果确实需要修改这类送审翻译，不要把它夹带进当前 Bugfix 闭环里私自处理
+
 ## Deploy Dedup Rule
 
 OS queue deploy 按 `channel` 聚合部署目标，并对目标机器去重。
