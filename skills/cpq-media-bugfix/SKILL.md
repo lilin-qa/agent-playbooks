@@ -82,7 +82,7 @@ Do not use `playbooks/media/bugfix/scripts/resolve-and-deploy.sh` as the normal 
 8. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
 9. Queue the Bug with `playbooks/media/bugfix/scripts/queue-bug.sh`, including fix summary, verification commands, verification results, and a Chinese resolve comment draft.
 10. Stop and present a deploy approval summary based on the queue state.
-11. Only after explicit human confirmation, deploy with `playbooks/media/bugfix/scripts/deploy-queue.sh`. If the human did not explicitly restrict the channel, keep the queue workflow default and let it try every configured channel that has servers.
+11. Only after explicit human confirmation, deploy with `playbooks/media/bugfix/scripts/deploy-queue.sh`. If the human did not explicitly restrict the channel, keep the queue workflow default and let it deploy every configured channel that has servers. For `media`, that is the normal dual-channel closeout when both `mainland` and `international` are configured.
 12. Verify after deployment.
 13. Stop and present a resolve approval summary based on the queue state.
 14. Only after explicit human confirmation, resolve with `playbooks/media/bugfix/scripts/resolve-queue.sh`.
@@ -102,6 +102,8 @@ Before any deploy command, stop and report:
 
 Wait for explicit human approval. No approval means no deploy.
 
+For `media`, a partial channel success is not a complete deploy. If any required channel fails, keep the queue items in `ready` state and stop before resolve.
+
 ### Gate 2: Before Resolve
 
 Before resolving the Bug in ZenTao, stop and report:
@@ -119,6 +121,7 @@ Wait for explicit human approval. No approval means no resolve.
 
 - Do not treat “code changed” as proof the Bug is fixed.
 - Do not treat “deploy succeeded” as proof the Bug can be resolved.
+- Do not treat a single successful `media` channel as proof the Bug completed deployment when the default queue run was expected to cover both `mainland` and `international`.
 - Do not hide missing verification behind confident language.
 - Do not skip the human approval gates, even if the user seems to be in a hurry.
 - Do not skip the queue when using this skill. Verified Bugs must enter the local queue before deploy / resolve.
@@ -127,6 +130,7 @@ Wait for explicit human approval. No approval means no resolve.
 - When describing deployment targets in the ZenTao `resolve` comment, do not use “服务器”. Use “机” or “设备”.
 - If a command fails or validation is incomplete, stop and report the actual state.
 - Media deploy remains channel-based even if `businesses.json` is configured; do not invent a `--business` deploy parameter.
+- If the human did not explicitly restrict channels, `media` queue deploy defaults to all configured channels with servers. When both `mainland` and `international` are configured, both must succeed before the Bug can move to resolve.
 - Do not treat title decorations such as `【国际化】` or `【影视】` as valid evidence for choosing deployment channels.
 - Do not bypass the queue by directly calling `deploy.sh` or `resolve-bug.sh` as the normal closeout path for this skill.
 - If reviewed i18n copy already exists under a `locales/` directory, do not overwrite it with wording from the design draft during Bugfix. The shipped locale copy is authoritative for this workflow.

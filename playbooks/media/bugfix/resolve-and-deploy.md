@@ -39,7 +39,7 @@
 - `playbooks/media/bugfix/scripts/deploy-queue.sh`
 - `playbooks/media/bugfix/scripts/resolve-queue.sh`
 
-这样可以先把同一时段处理完的单子放入本地池子，统一部署一次后再统一 resolve。即使禅道标题里带有 `【国际化】` 这类前缀，也不要把它当成只发国际版的依据；queue deploy 默认仍按配置里的可部署渠道集合执行。
+这样可以先把同一时段处理完的单子放入本地池子，统一部署一次后再统一 resolve。即使禅道标题里带有 `【国际化】` 这类前缀，也不要把它当成只发国际版的依据；queue deploy 默认仍按配置里的可部署渠道集合执行。若未显式限渠道且 `mainland` 与 `international` 都有服务器配置，则两条渠道都必须成功，才能把该批 Bug 视为完成部署并进入 resolve。
 
 若遇到设计稿文案与 `locales/` 已送审翻译不一致，也沿用同一条硬规则：不要用设计稿文案覆盖 `locales/`，而应在 Bugfix 后反向推动设计修正文案。
 

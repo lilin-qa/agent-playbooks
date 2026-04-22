@@ -166,7 +166,9 @@ NODE
 
 if [[ ${#failed_channels[@]} -gt 0 ]]; then
   echo "Deploy warnings: failed channels -> ${failed_channels[*]}" >&2
-  echo "Continue bug resolution flow; deploy missing channels manually if needed." >&2
+  clear_deploy_locks
+  echo "Batch kept in ready state; do not continue to resolve until all required channels deploy successfully." >&2
+  exit 1
 fi
 
 QUEUE_STORE_MODULE="$QUEUE_STORE_MODULE" BUG_IDS_RAW="$bug_ids_raw" node <<'NODE'

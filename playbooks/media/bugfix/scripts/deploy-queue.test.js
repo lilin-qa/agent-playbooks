@@ -191,7 +191,7 @@ test('deploy-queue skips items that are already deploy-locked', () => {
   assert.match(result.stderr, /No ready bugs/);
 });
 
-test('deploy-queue continues when one channel fails and still marks bugs deployed', () => {
+test('deploy-queue fails the batch and keeps bugs ready when one channel fails', () => {
   const queueFile = makeQueueFile();
   const tempDir = makeTempDir('deploy-script-');
   const deployScript = writeFakeDeployScript(tempDir, 'if [[ "$*" == *"international"* ]]; then echo "deploy failed" >&2\nexit 1\nfi\necho "fake deploy $*"');
@@ -207,12 +207,12 @@ test('deploy-queue continues when one channel fails and still marks bugs deploye
     MEDIA_CONFIG_DIR: configDir,
   });
 
-  assert.equal(result.status, 0);
+  assert.notEqual(result.status, 0);
   assert.match(result.stdout, /fake deploy --channel mainland/);
   assert.match(result.stderr, /failed channels -> international/);
 
   const queue = JSON.parse(readFileSync(queueFile, 'utf8'));
-  assert.equal(queue.items[0].status, 'deployed');
+  assert.equal(queue.items[0].status, 'ready');
   assert.equal(queue.items[0].deployLock, undefined);
   assert.equal(queue.items[0].channel, undefined);
   assert.equal(queue.items[0].deployBatches, undefined);
