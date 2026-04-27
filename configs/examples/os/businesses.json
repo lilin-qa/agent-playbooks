@@ -1,5 +1,10 @@
 {
   "$schema": "../../schemas/os/businesses.schema.json",
+  "sharedKnowledge": {
+    "sharedImports": [
+      "@fn/utils"
+    ]
+  },
   "items": [
     {
       "key": "storage-space",
@@ -11,6 +16,14 @@
       "scopeRoots": [
         "apps/os/src/applications/Setting/StorageSpace"
       ],
+      "knowledge": {
+        "configs": [
+          "apps/os/src/applications/Setting/StorageSpace/config"
+        ],
+        "utils": [
+          "apps/os/src/applications/Setting/StorageSpace/utils"
+        ]
+      },
       "channels": {
         "mainland": {
           "servers": [

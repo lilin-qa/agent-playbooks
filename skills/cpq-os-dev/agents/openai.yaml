@@ -1,0 +1,4 @@
+interface:
+  display_name: "CPQ OS Dev"
+  short_description: "OS 日常开发与重构时，先按个人 playbook 定位业务代码和可复用实现"
+  default_prompt: "Use $cpq-os-dev to work on an os business in trim-dev by reading the personal agent-playbooks config first, narrowing search with scopeRoots, and reusing configured configs, utils, and shared imports before writing new helpers."

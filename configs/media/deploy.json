@@ -5,15 +5,14 @@
     "mainland": {
       "buildCommand": "pnpm exec turbo run build --filter='media-center^...' && pnpm -F media-center build:mainland",
       "servers": [
-        "192.168.9.215"
+        "192.168.9.211"
       ]
     },
     "international": {
       "buildCommand": "pnpm exec turbo run build --filter='media-center^...' && pnpm -F media-center build:international",
       "servers": [
         "192.168.9.80",
-        "// 192.168.9.239",
-        "192.168.9.223"
+        "192.168.9.212"
       ]
     }
   }

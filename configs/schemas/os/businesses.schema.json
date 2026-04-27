@@ -9,6 +9,11 @@
     {
       "label": "OS Businesses Config",
       "body": {
+        "sharedKnowledge": {
+          "sharedImports": [
+            "@fn/utils"
+          ]
+        },
         "items": [
           {
             "key": "storage-space",
@@ -19,6 +24,14 @@
             "scopeRoots": [
               "apps/os/src/applications/Setting/StorageSpace"
             ],
+            "knowledge": {
+              "configs": [
+                "apps/os/src/applications/Setting/StorageSpace/config"
+              ],
+              "utils": [
+                "apps/os/src/applications/Setting/StorageSpace/utils"
+              ]
+            },
             "channels": {
               "mainland": {
                 "servers": [
@@ -35,6 +48,10 @@
     "$schema": {
       "type": "string",
       "description": "Optional schema path used by the editor."
+    },
+    "sharedKnowledge": {
+      "$ref": "../shared/common.schema.json#/$defs/sharedKnowledge",
+      "description": "Optional project-level shared package entrypoints used across OS businesses."
     },
     "items": {
       "type": "array",
@@ -56,6 +73,14 @@
               "label": "存储空间",
               "qa": {
                 "account": "qa-account"
+              },
+              "knowledge": {
+                "configs": [
+                  "apps/os/src/applications/Setting/StorageSpace/config"
+                ],
+                "utils": [
+                  "apps/os/src/applications/Setting/StorageSpace/utils"
+                ]
               },
               "channels": {
                 "mainland": {
@@ -92,6 +117,10 @@
           "scopeRoots": {
             "$ref": "../shared/common.schema.json#/$defs/scopeRoots",
             "description": "Preferred source directories to inspect first for this business."
+          },
+          "knowledge": {
+            "$ref": "../shared/common.schema.json#/$defs/businessKnowledge",
+            "description": "Optional Agent-oriented knowledge map for business-local configs and utils."
           },
           "channels": {
             "type": "object",

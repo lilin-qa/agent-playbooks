@@ -1,5 +1,10 @@
 {
   "$schema": "../schemas/os/businesses.schema.json",
+  "sharedKnowledge": {
+    "sharedImports": [
+      "@fn/utils"
+    ]
+  },
   "items": [
     {
       "key": "auth",
@@ -175,9 +180,21 @@
     {
       "key": "storage-space",
       "label": "存储空间",
+      "qa": {
+        "account": "zenghuankai",
+        "name": "曾环凯"
+      },
       "scopeRoots": [
         "apps/os/src/applications/Setting/StorageSpace"
       ],
+      "knowledge": {
+        "configs": [
+          "apps/os/src/applications/Setting/StorageSpace/config"
+        ],
+        "utils": [
+          "apps/os/src/applications/Setting/StorageSpace/utils"
+        ]
+      },
       "channels": {
         "mainland": {
           "servers": [
@@ -192,6 +209,10 @@
     {
       "key": "hardware",
       "label": "自有硬件",
+      "qa": {
+        "account": "yanyaoyu",
+        "name": "严耀宇"
+      },
       "scopeRoots": [
         "apps/os/src/applications/Setting/DeviceInformation",
         "apps/os/src/applications/Setting/HardDisk",
@@ -256,6 +277,10 @@
     {
       "key": "hard-disk",
       "label": "硬盘管理",
+      "qa": {
+        "account": "zenghuankai",
+        "name": "曾环凯"
+      },
       "scopeRoots": [
         "apps/os/src/applications/Setting/HardDisk"
       ],
@@ -420,14 +445,39 @@
       }
     },
     {
+      "key": "resource-monitor",
+      "label": "资源监控",
+      "qa": {
+        "account": "fujianrong",
+        "name": "扶健荣"
+      },
+      "scopeRoots": [
+        "apps/os/src/applications/ResourceMonitor"
+      ],
+      "channels": {
+        "mainland": {
+          "servers": [
+            "192.168.9.190"
+          ]
+        }
+      }
+    },
+    {
       "key": "oppo",
       "label": "OPPO",
+      "qa": {
+        "account": "tangyujie",
+        "name": "唐宇杰"
+      },
       "scopeRoots": [
         "apps/os/src/pages/biz/oppo"
       ],
       "channels": {
         "mainland": {
-          "servers": []
+          "servers": [
+            "192.168.9.22",
+            "192.168.9.119"
+          ]
         },
         "international": {
           "servers": []

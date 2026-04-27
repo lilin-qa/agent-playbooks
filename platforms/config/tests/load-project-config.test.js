@@ -109,6 +109,48 @@ test('loadProjectConfig loads included config files and normalizes business look
   }
 });
 
+test('loadProjectConfig preserves optional OS business knowledge metadata', () => {
+  const { tempRoot, configDir } = makeConfigDir('os', {
+    businesses: {
+      sharedKnowledge: {
+        sharedImports: ['@fn/utils'],
+      },
+      items: [
+        {
+          key: 'alpha',
+          label: 'Alpha',
+          scopeRoots: ['apps/os/src/alpha'],
+          knowledge: {
+            configs: ['apps/os/src/alpha/config'],
+            utils: ['apps/os/src/alpha/utils'],
+          },
+          channels: {
+            mainland: { servers: ['10.0.0.1'] },
+            international: { servers: ['10.0.0.2'] },
+          },
+        },
+      ],
+    },
+  });
+  try {
+    const config = loadProjectConfig({ project: 'os', configDir });
+
+    assert.deepEqual(config.sharedKnowledge, {
+      sharedImports: ['@fn/utils'],
+    });
+    assert.deepEqual(config.businesses[0].knowledge, {
+      configs: ['apps/os/src/alpha/config'],
+      utils: ['apps/os/src/alpha/utils'],
+    });
+    assert.deepEqual(config.businessesByKey.alpha.knowledge, {
+      configs: ['apps/os/src/alpha/config'],
+      utils: ['apps/os/src/alpha/utils'],
+    });
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test('loadProjectConfig rejects missing include files', () => {
   const { tempRoot, configDir } = makeConfigDir('os', {
     index: {

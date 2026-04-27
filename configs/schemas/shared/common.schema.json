@@ -348,6 +348,32 @@
           }
         }
       ]
+    },
+    "businessKnowledge": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional business knowledge map used by Agents to prefer existing business-local configs and utils before reimplementing logic.",
+      "properties": {
+        "configs": {
+          "$ref": "#/$defs/stringList",
+          "description": "Ordered list of business-local config directories or files to inspect first."
+        },
+        "utils": {
+          "$ref": "#/$defs/stringList",
+          "description": "Ordered list of business-local utils, hooks, services, or helper paths to reuse first."
+        }
+      }
+    },
+    "sharedKnowledge": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional project-level knowledge map used by Agents to prefer existing shared package entrypoints before reimplementing generic helpers.",
+      "properties": {
+        "sharedImports": {
+          "$ref": "#/$defs/stringList",
+          "description": "Ordered list of shared package entrypoints commonly reused across businesses."
+        }
+      }
     }
   }
 }

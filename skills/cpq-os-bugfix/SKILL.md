@@ -84,14 +84,16 @@ Do not reimplement these flows unless the existing script is clearly missing a r
 4. If the Bug involves UI copy or a design-vs-implementation wording mismatch, inspect whether the shipped copy comes from a `locales/` directory. If an existing i18n translation already exists there, treat it as the reviewed product copy and do not replace it with wording from the design file during Bugfix. Keep the locale text unchanged, fix the Bug without overwriting the reviewed translation, and record that the design draft must be corrected in follow-up.
 5. Move to the business source repo and implement the fix there.
 6. If `configs/os/businesses.json` defines `items[].scopeRoots`, start code search and inspection from those directories before expanding to the full repo.
-7. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
-8. If the business is missing or ambiguous, stop and ask the human to choose from the ordered business list in `configs/os/businesses.json` instead of guessing.
-9. Queue the Bug with `playbooks/os/bugfix/scripts/queue-bug.sh`, including business, channel, fix summary, verification commands, verification results, and a Chinese resolve comment draft.
-10. Stop and present a deploy approval summary based on the queue state.
-11. Only after explicit human confirmation, deploy with `playbooks/os/bugfix/scripts/deploy-queue.sh`. If the human did not explicitly restrict the channel, keep the queue workflow default and let it batch every queued channel that has target machines.
-12. Verify after deployment and record successful servers, failed servers, failure stages, and remaining risks.
-13. Stop and present a resolve approval summary based on the queue state.
-14. Only after explicit human confirmation, resolve with `playbooks/os/bugfix/scripts/resolve-queue.sh`.
+7. If `configs/os/businesses.json` defines `items[].knowledge.configs` or `items[].knowledge.utils`, inspect those paths before adding new business-local configs, helpers, hooks, or services. Prefer reuse over rewriting.
+8. If `configs/os/businesses.json` defines `sharedKnowledge.sharedImports`, inspect those shared package entrypoints before reimplementing generic helpers in the business repo.
+9. Run concrete verification in the business repo. **REQUIRED SUB-SKILL:** Use `superpowers:verification-before-completion` before claiming the fix works.
+10. If the business is missing or ambiguous, stop and ask the human to choose from the ordered business list in `configs/os/businesses.json` instead of guessing.
+11. Queue the Bug with `playbooks/os/bugfix/scripts/queue-bug.sh`, including business, channel, fix summary, verification commands, verification results, and a Chinese resolve comment draft.
+12. Stop and present a deploy approval summary based on the queue state.
+13. Only after explicit human confirmation, deploy with `playbooks/os/bugfix/scripts/deploy-queue.sh`. If the human did not explicitly restrict the channel, keep the queue workflow default and let it batch every queued channel that has target machines.
+14. Verify after deployment and record successful servers, failed servers, failure stages, and remaining risks.
+15. Stop and present a resolve approval summary based on the queue state.
+16. Only after explicit human confirmation, resolve with `playbooks/os/bugfix/scripts/resolve-queue.sh`.
 
 ## OS-Specific Notes
 
@@ -100,6 +102,9 @@ Do not reimplement these flows unless the existing script is clearly missing a r
 - Shared repo and deploy defaults live under `workspace` in `configs/os/index.json` and `deploy` in `configs/os/deploy.json`; auth and bootstrap credentials live in `configs/os/auth.local.json`.
 - QA routing follows the shared bug-resolution preset, while the concrete QA account for each OS business lives in `configs/os/businesses.json` under `items[].qa.account`.
 - Business-level deploy config should stay focused on `channels.<channel>.servers`; `scopeRoots` is optional and narrows the initial code-search area for the Agent.
+- `knowledge.configs` and `knowledge.utils` are optional business-local reuse hints. Check them before adding new local config, helper, hook, or service files.
+- `sharedKnowledge.sharedImports` is an optional list of shared package entrypoints commonly reused across OS businesses. Prefer reading those modules before recreating generic helpers in the business repo.
+- `knowledge.*` and `sharedKnowledge.*` are Agent guidance only; they must not affect deploy target discovery, channel selection, or queue semantics.
 - `international` builds must explicitly use `VITE_OS_I18N=true`.
 - Queue deploy batches by `channel` and deduplicates identical target machines across queued businesses. If `desktop` and `storage-space` both target `192.168.9.80` on `mainland`, that machine should only receive one actual deploy run for that channel.
 - SSH / bootstrap / deploy can partially fail per server. Do not hide this. Surface the exact failed servers and failed stages before resolve.
