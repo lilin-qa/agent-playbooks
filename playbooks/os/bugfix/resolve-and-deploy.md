@@ -51,13 +51,10 @@
 - 目标机器列表来自 `configs/os/businesses.json` 的 `items[].channels.<channel>.servers`
 - 默认回转 QA 也来自 `configs/os/businesses.json` 的 `items[].qa.account`
 - 源码根目录与产物目录分别来自 `configs/os/index.json` 的 `workspace.root` 与 `workspace.artifactPath`
-- 若 `items[].scopeRoots` 已配置，源码排查与修复优先从这些目录开始，再按实际依赖扩散
-- 若 `items[].knowledge.configs` 或 `items[].knowledge.utils` 已配置，在新增本地配置、helper、hook 或 service 前，优先检查这些路径里是否已有可复用实现
-- 若 `sharedKnowledge.sharedImports` 已配置，在业务内重写通用工具前，优先检查这些共享包的 `.d.ts` 与注释，确认是否已经提供现成能力
+- 源码排查与修复使用 `workspace.root/.agents/configs/os/businesses.json` 中同名业务 `key` 的 `scopeRoots`
 - 认证与 bootstrap 账号密码来自 `configs/os/auth.local.json`
 - 共享回转规则来自 `configs/os/bug-resolution.json`，并通过 preset 复用 media 同一套 QA 路由逻辑
 - 不允许继续依赖仓库外脚本作为正式入口
-- `knowledge.*` 与 `sharedKnowledge.*` 只服务代码检索和复用提示，不参与 deploy 参数解析
 
 ## Failure Handling
 

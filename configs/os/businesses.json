@@ -1,19 +1,8 @@
 {
   "$schema": "../schemas/os/businesses.schema.json",
-  "sharedKnowledge": {
-    "sharedImports": [
-      "@fn/utils"
-    ]
-  },
   "items": [
     {
       "key": "auth",
-      "label": "登录",
-      "scopeRoots": [
-        "apps/os/src/pages/login",
-        "apps/os/src/pages/signin",
-        "apps/os/src/pages/reset-password"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -25,10 +14,6 @@
     },
     {
       "key": "desktop",
-      "label": "桌面",
-      "scopeRoots": [
-        "apps/os/src/pages/index"
-      ],
       "channels": {
         "mainland": {
           "servers": [
@@ -42,12 +27,6 @@
     },
     {
       "key": "system",
-      "label": "系统初始化",
-      "scopeRoots": [
-        "apps/os/src/pages/system",
-        "apps/os/src/modals/AptUpdate",
-        "apps/os/src/modals/UpdateSystem"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -59,10 +38,6 @@
     },
     {
       "key": "app-store",
-      "label": "应用中心",
-      "scopeRoots": [
-        "apps/os/src/applications/AppStore"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -74,10 +49,6 @@
     },
     {
       "key": "file-manager",
-      "label": "文件管理",
-      "scopeRoots": [
-        "apps/os/src/applications/FileManager"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -89,10 +60,6 @@
     },
     {
       "key": "backup-and-sync",
-      "label": "备份",
-      "scopeRoots": [
-        "apps/os/src/applications/BackupAndSync"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -104,10 +71,6 @@
     },
     {
       "key": "log-center",
-      "label": "日志中心",
-      "scopeRoots": [
-        "apps/os/src/applications/LogCenter"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -119,10 +82,6 @@
     },
     {
       "key": "my-account",
-      "label": "我的账号",
-      "scopeRoots": [
-        "apps/os/src/applications/MyAccount"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -134,10 +93,6 @@
     },
     {
       "key": "resource-manager",
-      "label": "资源管理器",
-      "scopeRoots": [
-        "apps/os/src/applications/ResourceMonitor"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -149,10 +104,6 @@
     },
     {
       "key": "assistance",
-      "label": "远程协助",
-      "scopeRoots": [
-        "apps/os/src/applications/Assistance"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -164,10 +115,6 @@
     },
     {
       "key": "setting",
-      "label": "设置",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -179,21 +126,9 @@
     },
     {
       "key": "storage-space",
-      "label": "存储空间",
       "qa": {
         "account": "zenghuankai",
         "name": "曾环凯"
-      },
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/StorageSpace"
-      ],
-      "knowledge": {
-        "configs": [
-          "apps/os/src/applications/Setting/StorageSpace/config"
-        ],
-        "utils": [
-          "apps/os/src/applications/Setting/StorageSpace/utils"
-        ]
       },
       "channels": {
         "mainland": {
@@ -208,18 +143,10 @@
     },
     {
       "key": "hardware",
-      "label": "自有硬件",
       "qa": {
         "account": "yanyaoyu",
         "name": "严耀宇"
       },
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/DeviceInformation",
-        "apps/os/src/applications/Setting/HardDisk",
-        "apps/os/src/applications/Setting/HardwareAndPower",
-        "apps/os/src/applications/ResourceMonitor",
-        "apps/os/src/pages/system"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -231,10 +158,6 @@
     },
     {
       "key": "backup-and-restore",
-      "label": "备份与恢复",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/BackupAndRestore"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -246,10 +169,6 @@
     },
     {
       "key": "device-information",
-      "label": "设备信息",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/DeviceInformation"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -261,10 +180,6 @@
     },
     {
       "key": "file-sharing-protocol",
-      "label": "文件共享协议",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/FileSharingProtocol"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -276,14 +191,10 @@
     },
     {
       "key": "hard-disk",
-      "label": "硬盘管理",
       "qa": {
         "account": "zenghuankai",
         "name": "曾环凯"
       },
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/HardDisk"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -295,10 +206,6 @@
     },
     {
       "key": "hardware-and-power",
-      "label": "硬件与电源",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/HardwareAndPower"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -310,10 +217,6 @@
     },
     {
       "key": "network-settings",
-      "label": "网络设置",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/Network"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -325,10 +228,6 @@
     },
     {
       "key": "notification",
-      "label": "通知设置",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/Notification"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -340,10 +239,6 @@
     },
     {
       "key": "remote-access",
-      "label": "远程访问",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/RemoteAccess"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -355,10 +250,6 @@
     },
     {
       "key": "ssh",
-      "label": "SSH",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/SSH"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -370,10 +261,6 @@
     },
     {
       "key": "safety",
-      "label": "安全性",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/Safety"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -385,10 +272,6 @@
     },
     {
       "key": "user-management",
-      "label": "用户管理",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/UserManagement"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -400,10 +283,6 @@
     },
     {
       "key": "application-settings",
-      "label": "应用设置",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/contents/Application"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -415,10 +294,6 @@
     },
     {
       "key": "language-and-timezone",
-      "label": "区域和语言",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/contents/LanguageAndTimezone"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -430,11 +305,6 @@
     },
     {
       "key": "license",
-      "label": "许可证",
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/contents/License",
-        "apps/os/src/domains/license"
-      ],
       "channels": {
         "mainland": {
           "servers": []
@@ -446,14 +316,10 @@
     },
     {
       "key": "resource-monitor",
-      "label": "资源监控",
       "qa": {
         "account": "fujianrong",
         "name": "扶健荣"
       },
-      "scopeRoots": [
-        "apps/os/src/applications/ResourceMonitor"
-      ],
       "channels": {
         "mainland": {
           "servers": [
@@ -464,14 +330,10 @@
     },
     {
       "key": "oppo",
-      "label": "OPPO",
       "qa": {
         "account": "tangyujie",
         "name": "唐宇杰"
       },
-      "scopeRoots": [
-        "apps/os/src/pages/biz/oppo"
-      ],
       "channels": {
         "mainland": {
           "servers": [

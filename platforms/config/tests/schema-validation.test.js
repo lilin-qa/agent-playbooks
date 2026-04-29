@@ -56,6 +56,44 @@ test('media index schema compiles through local file URLs and validates a repres
   assert.equal(valid, true, JSON.stringify(validate.errors, null, 2));
 });
 
+test('os businesses schema rejects development-only scope roots', () => {
+  const validate = compileSchema(path.join('os', 'businesses.schema.json'));
+  const valid = validate({
+    items: [
+      {
+        key: 'storage-space',
+        scopeRoots: ['apps/os/src/applications/Setting/StorageSpace'],
+        channels: {
+          mainland: {
+            servers: ['192.168.9.89'],
+          },
+        },
+      },
+    ],
+  });
+
+  assert.equal(valid, false, 'expected OS local business config to reject scopeRoots');
+  assert.match(JSON.stringify(validate.errors), /scopeRoots|additionalProperties/);
+});
+
+test('os businesses schema accepts key-only deploy business metadata', () => {
+  const validate = compileSchema(path.join('os', 'businesses.schema.json'));
+  const valid = validate({
+    items: [
+      {
+        key: 'storage-space',
+        channels: {
+          mainland: {
+            servers: ['192.168.9.89'],
+          },
+        },
+      },
+    ],
+  });
+
+  assert.equal(valid, true, JSON.stringify(validate.errors, null, 2));
+});
+
 test('bug-resolution schema rejects unsupported assignTo kinds', () => {
   const validate = compileSchema(path.join('media', 'bug-resolution.schema.json'));
   const valid = validate({

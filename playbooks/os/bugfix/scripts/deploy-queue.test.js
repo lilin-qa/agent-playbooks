@@ -57,7 +57,6 @@ function writeConfig(dir) {
     items: [
       {
         key: 'desktop',
-        label: '桌面',
         channels: {
           mainland: { servers: ['192.168.9.80'] },
           international: { servers: [] },
@@ -65,7 +64,6 @@ function writeConfig(dir) {
       },
       {
         key: 'storage-space',
-        label: '存储空间',
         channels: {
           mainland: { servers: ['192.168.9.80'] },
           international: { servers: [] },

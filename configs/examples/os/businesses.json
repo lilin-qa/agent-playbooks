@@ -1,28 +1,11 @@
 {
   "$schema": "../../schemas/os/businesses.schema.json",
-  "sharedKnowledge": {
-    "sharedImports": [
-      "@fn/utils"
-    ]
-  },
   "items": [
     {
       "key": "storage-space",
-      "label": "存储空间",
       "qa": {
         "account": "qa-account",
         "name": "QA Name"
-      },
-      "scopeRoots": [
-        "apps/os/src/applications/Setting/StorageSpace"
-      ],
-      "knowledge": {
-        "configs": [
-          "apps/os/src/applications/Setting/StorageSpace/config"
-        ],
-        "utils": [
-          "apps/os/src/applications/Setting/StorageSpace/utils"
-        ]
       },
       "channels": {
         "mainland": {

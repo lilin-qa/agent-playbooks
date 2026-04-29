@@ -12,33 +12,6 @@ function cloneChannelMap(channels) {
   return result;
 }
 
-function cloneStringList(value) {
-  return Array.isArray(value) ? [...value] : [];
-}
-
-function cloneBusinessKnowledge(knowledge) {
-  if (!knowledge || typeof knowledge !== 'object') {
-    return undefined;
-  }
-
-  return {
-    ...(Array.isArray(knowledge.configs) ? { configs: cloneStringList(knowledge.configs) } : {}),
-    ...(Array.isArray(knowledge.utils) ? { utils: cloneStringList(knowledge.utils) } : {}),
-  };
-}
-
-function cloneSharedKnowledge(knowledge) {
-  if (!knowledge || typeof knowledge !== 'object') {
-    return undefined;
-  }
-
-  return {
-    ...(Array.isArray(knowledge.sharedImports)
-      ? { sharedImports: cloneStringList(knowledge.sharedImports) }
-      : {}),
-  };
-}
-
 function normalizeProjectConfig({ indexConfig, deployConfig, authConfig, businessesConfig }) {
   const businesses = [];
   const businessesByKey = {};
@@ -51,18 +24,13 @@ function normalizeProjectConfig({ indexConfig, deployConfig, authConfig, busines
 
     const normalizedBusiness = {
       key: item.key,
-      label: item.label,
+      label: item.label || item.key,
       scopeRoots: Array.isArray(item.scopeRoots) ? [...item.scopeRoots] : [],
       ...(item.qa && typeof item.qa === 'object'
         ? {
             qa: {
               ...item.qa,
             },
-          }
-        : {}),
-      ...(item.knowledge && typeof item.knowledge === 'object'
-        ? {
-            knowledge: cloneBusinessKnowledge(item.knowledge),
           }
         : {}),
       channels: cloneChannelMap(item.channels),
@@ -89,11 +57,6 @@ function normalizeProjectConfig({ indexConfig, deployConfig, authConfig, busines
         : {}),
       channels: cloneChannelMap(deployConfig.channels),
     },
-    ...(businessesConfig.sharedKnowledge && typeof businessesConfig.sharedKnowledge === 'object'
-      ? {
-          sharedKnowledge: cloneSharedKnowledge(businessesConfig.sharedKnowledge),
-        }
-      : {}),
     businesses,
     businessesByKey,
     businessOrder,

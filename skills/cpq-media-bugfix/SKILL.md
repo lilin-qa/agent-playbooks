@@ -1,6 +1,6 @@
 ---
 name: cpq-media-bugfix
-description: Use when handling a media business Bug through the local agent-playbooks repo, especially when the task spans ZenTao lookup, code fix verification, channel deployment, and Bug resolve. Use to force the agent to read the repo playbook, reuse existing scripts, and stop for human approval before deployment and before resolving the Bug.
+description: Use when handling a media business Bug that may require ZenTao lookup, code fix verification, channel deployment, or Bug resolve.
 ---
 
 # CPQ Media Bugfix

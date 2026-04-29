@@ -67,7 +67,6 @@ function writeOsConfig(dir, businessKey = 'storage-space') {
       items: [
         {
           key: businessKey,
-          label: '存储空间',
           qa: {
             account: 'zenghuankai',
             name: '曾环凯',

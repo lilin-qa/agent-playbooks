@@ -27,15 +27,7 @@ bash playbooks/os/deploy/scripts/deploy-all-channels.sh storage-space
 每个业务至少包含：
 
 - `key`
-- `label`
-- 可选 `scopeRoots`
 - `channels.<channel>.servers`
-
-也可额外包含仅供 Agent / 人工排查使用的：
-
-- `knowledge.configs`
-- `knowledge.utils`
-- `sharedKnowledge.sharedImports`
 
 未配置业务必须直接报错，不能猜默认业务。
 
@@ -71,8 +63,6 @@ bash playbooks/os/deploy/scripts/deploy-all-channels.sh storage-space
 - `auth.local.json` 的 `bootstrap.adminUser`
 - `auth.local.json` 的 `bootstrap.adminPassword`
 - `auth.local.json` 的 `bootstrap.rootPassword`
-
-`knowledge.*` 与 `sharedKnowledge.*` 不参与部署参数解析；它们只用于 Agent 在修 Bug 或排查时优先复用已有 `config`、`utils` 和共享包入口，避免在业务内重复实现。
 
 如需改默认目录，可通过 `OS_CONFIG_DIR` 指向其他配置目录。
 
@@ -114,18 +104,9 @@ bash playbooks/os/deploy/scripts/deploy-all-channels.sh storage-space
 
 ```json
 {
-  "sharedKnowledge": {
-    "sharedImports": ["@fn/utils"]
-  },
   "items": [
     {
       "key": "storage-space",
-      "label": "存储空间",
-      "scopeRoots": ["apps/os/src/applications/Setting/StorageSpace"],
-      "knowledge": {
-        "configs": ["apps/os/src/applications/Setting/StorageSpace/config"],
-        "utils": ["apps/os/src/applications/Setting/StorageSpace/utils"]
-      },
       "channels": {
         "mainland": {
           "servers": ["192.168.9.89"]

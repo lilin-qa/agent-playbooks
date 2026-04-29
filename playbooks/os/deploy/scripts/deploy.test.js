@@ -54,7 +54,6 @@ function toBusinessesConfig(businessMap) {
   return {
     items: Object.entries(businessMap).map(([key, value]) => ({
       key,
-      label: value.label || key,
       ...value,
     })),
   };
@@ -106,7 +105,6 @@ function makeConfig(overrides = {}) {
   }, mergeConfig(overrides.auth || {}, { bootstrap: authBootstrap }));
   const businessMap = mergeConfig({
       'storage-space': {
-        scopeRoots: ['apps/os/src/applications/Setting/StorageSpace'],
         channels: {
           mainland: {
             servers: ['server-main'],
@@ -579,7 +577,6 @@ test('dry run uses project-level defaults and business-specific servers only', (
   const { configDir } = makeConfig({
     businesses: {
       'storage-space': {
-        scopeRoots: ['apps/os/src/applications/Setting/StorageSpace'],
         channels: {
           mainland: {
             servers: ['server-a', 'server-b'],

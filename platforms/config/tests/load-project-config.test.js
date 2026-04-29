@@ -64,8 +64,6 @@ function makeConfigDir(project, overrides = {}) {
     items: [
       {
         key: 'alpha',
-        label: 'Alpha',
-        scopeRoots: [`apps/${project}/src/alpha`],
         channels: {
           mainland: {
             servers: ['10.0.0.1'],
@@ -102,31 +100,23 @@ test('loadProjectConfig loads included config files and normalizes business look
     assert.equal(config.deploy.bootstrap.adminPassword, 'secret');
     assert.equal(config.businesses.length, 1);
     assert.equal(config.businesses[0].key, 'alpha');
-    assert.equal(config.businessesByKey.alpha.label, 'Alpha');
+    assert.equal(config.businessesByKey.alpha.label, 'alpha');
     assert.deepEqual(config.businessOrder, ['alpha']);
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
 });
 
-test('loadProjectConfig preserves optional OS business knowledge metadata', () => {
+test('loadProjectConfig defaults missing business labels to the stable key', () => {
   const { tempRoot, configDir } = makeConfigDir('os', {
     businesses: {
-      sharedKnowledge: {
-        sharedImports: ['@fn/utils'],
-      },
       items: [
         {
           key: 'alpha',
-          label: 'Alpha',
-          scopeRoots: ['apps/os/src/alpha'],
-          knowledge: {
-            configs: ['apps/os/src/alpha/config'],
-            utils: ['apps/os/src/alpha/utils'],
-          },
           channels: {
-            mainland: { servers: ['10.0.0.1'] },
-            international: { servers: ['10.0.0.2'] },
+            mainland: {
+              servers: ['10.0.0.1'],
+            },
           },
         },
       ],
@@ -135,17 +125,7 @@ test('loadProjectConfig preserves optional OS business knowledge metadata', () =
   try {
     const config = loadProjectConfig({ project: 'os', configDir });
 
-    assert.deepEqual(config.sharedKnowledge, {
-      sharedImports: ['@fn/utils'],
-    });
-    assert.deepEqual(config.businesses[0].knowledge, {
-      configs: ['apps/os/src/alpha/config'],
-      utils: ['apps/os/src/alpha/utils'],
-    });
-    assert.deepEqual(config.businessesByKey.alpha.knowledge, {
-      configs: ['apps/os/src/alpha/config'],
-      utils: ['apps/os/src/alpha/utils'],
-    });
+    assert.equal(config.businessesByKey.alpha.label, 'alpha');
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
@@ -197,14 +177,12 @@ test('loadProjectConfig rejects duplicate business keys', () => {
       items: [
         {
           key: 'alpha',
-          label: 'Alpha',
           channels: {
             mainland: { servers: ['10.0.0.1'] },
           },
         },
         {
           key: 'alpha',
-          label: 'Alpha 2',
           channels: {
             mainland: { servers: ['10.0.0.2'] },
           },

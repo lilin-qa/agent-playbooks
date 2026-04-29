@@ -89,7 +89,6 @@ function makeOsConfig() {
       items: [
         {
           key: 'storage-space',
-          label: '存储空间',
           channels: {
             mainland: { servers: ['server-main'] },
             international: { servers: ['server-intl'] },
@@ -149,7 +148,6 @@ test('deploy-all-channels skips channels without configured servers', () => {
       items: [
         {
           key: 'storage-space',
-          label: '存储空间',
           channels: {
             mainland: { servers: ['server-main'] },
             international: { servers: [] },
@@ -181,7 +179,6 @@ test('deploy-all-channels skips channels that are not configured', () => {
       items: [
         {
           key: 'storage-space',
-          label: '存储空间',
           channels: {
             mainland: { servers: ['server-main'] },
           },
@@ -212,7 +209,6 @@ test('deploy-all-channels skips channels whose servers are all commented out', (
       items: [
         {
           key: 'storage-space',
-          label: '存储空间',
           channels: {
             mainland: { servers: ['//server-main'] },
             international: { servers: ['server-intl'] },
