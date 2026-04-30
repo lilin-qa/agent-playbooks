@@ -40,7 +40,7 @@ Read these files before taking action:
 3. `<repo-root>/playbooks/media/bugfix/queue-workflow.md`
 4. `<repo-root>/configs/zentao.local.json`
 5. `<repo-root>/configs/media/index.json`
-6. `<repo-root>/configs/media/deploy.json`
+6. `<repo-root>/configs/media/deploy.json`（仅用于 queue 预演和兼容判断，实际发布配置在 media 仓库）
 7. `<repo-root>/configs/media/businesses.json`
 8. `<repo-root>/configs/media/auth.local.json`
 9. `<repo-root>/configs/media/bug-resolution.json`
@@ -67,6 +67,8 @@ Prefer existing scripts over handwritten replacements:
 - `playbooks/media/deploy/scripts/deploy.sh`
 
 Do not reimplement these flows unless the existing script is clearly missing a required capability.
+
+Media deploy is owned by `/Users/chengpeiquan/Documents/projects/trim-inc/media`. The playbooks deploy scripts are compatibility wrappers that call that repo's `deploy:mc` / `deploy:mc:<channel>` package scripts.
 
 Do not use `playbooks/media/bugfix/scripts/resolve-and-deploy.sh` as the normal path for this skill. It is a low-level manual fallback, not the everyday workflow for `cpq-media-bugfix`.
 

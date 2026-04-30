@@ -7,8 +7,8 @@
 - 影视业务当前有两个渠道：`mainland` 和 `international`
 - 两个渠道必须分别构建，分别部署
 - 不允许把同一份构建产物同时部署到两个渠道
-- 渠道服务器列表放在 `configs/media/deploy.json`
-- SSH 用户放在 `configs/media/auth.local.json`
+- media 发布脚本已经迁移到 `/Users/chengpeiquan/Documents/projects/trim-inc/media`
+- 渠道服务器列表、SSH 用户和构建命令由 media 仓库自己的部署配置维护
 - Bug 回转规则放在 `configs/media/bug-resolution.json`
 - 若配置了 `businesses.items[].scopeRoots`，它们只用于 AI 修 Bug 时缩小源码搜索范围，不改变部署粒度
 - 禅道标题前缀如 `【国际化】`、`【影视】` 只用于阅读，不作为部署渠道选择依据
@@ -16,7 +16,7 @@
 
 ## Local Config
 
-`media` 现改为目录式配置：
+`media` 的 Bugfix / queue / resolve 仍使用目录式配置：
 
 - `configs/media/index.json`
 - `configs/media/deploy.json`
@@ -27,7 +27,7 @@
 其中：
 
 - `index.json` 只放 `project`、`workspace` 和 `includes`
-- `deploy.json` 放渠道构建命令、目标目录和渠道服务器
+- `deploy.json` 仅给 queue 预演和旧兼容逻辑读取，不再驱动实际发布
 - `businesses.json` 放按顺序维护的业务 scope 列表
 - `auth.local.json` 放 `sshUser`
 - `bug-resolution.json` 放禅道默认回转规则
@@ -95,7 +95,7 @@
 }
 ```
 
-未配置 `businesses.json` 也不影响 deploy、queue deploy 或 resolve。
+未配置 `businesses.json` 也不影响 queue deploy 或 resolve。
 
 `bug-resolution.json` 用于默认回转策略：
 
@@ -123,7 +123,7 @@
 
 ## Workflow Split
 
-- `deploy/`：独立部署能力，不依赖 Bug
+- `deploy/`：保留兼容入口，实际转发到 media 仓库部署脚本
 - `bugfix/`：修 Bug 的流程编排，默认走本地 queue 工作流；通过 `$cpq-media-bugfix` 时，queue 是唯一常规闭环路径
 
 ## Entrypoints
@@ -132,6 +132,7 @@
 
 ```bash
 bash playbooks/media/deploy/scripts/deploy.sh --channel mainland
+pnpm deploy:mc
 ```
 
 日常 Bug 队列工作流：

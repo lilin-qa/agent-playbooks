@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "author": "chengpeiquan <chengpeiquan@chengpeiquan.com>",
   "scripts": {
-    "deploy:mc": "bash playbooks/media/deploy/scripts/deploy-all-channels.sh",
+    "deploy:mc": "pnpm --dir /Users/chengpeiquan/Documents/projects/trim-inc/media deploy:mc",
     "deploy:os": "bash playbooks/os/deploy/scripts/deploy-all-channels.sh"
   },
   "dependencies": {

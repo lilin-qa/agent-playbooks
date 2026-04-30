@@ -8,14 +8,14 @@ function readPackageJson() {
   return JSON.parse(fs.readFileSync(packagePath, 'utf8'));
 }
 
-test('package deploy shortcuts point at thin wrapper scripts', () => {
+test('package deploy shortcuts point at maintained deploy entrypoints', () => {
   const pkg = readPackageJson();
   const scripts = pkg.scripts || {};
 
   assert.ok(scripts['deploy:mc'], 'scripts["deploy:mc"] should exist');
   assert.equal(
     scripts['deploy:mc'],
-    'bash playbooks/media/deploy/scripts/deploy-all-channels.sh'
+    'pnpm --dir /Users/chengpeiquan/Documents/projects/trim-inc/media deploy:mc'
   );
 
   assert.ok(scripts['deploy:os'], 'scripts["deploy:os"] should exist');

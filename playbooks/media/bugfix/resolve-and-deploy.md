@@ -24,7 +24,7 @@
 1. 查询 Bug 当前状态与关键字段
 2. 若 Bug 涉及设计稿文案与页面文案不一致，先确认线上文案是否来自 `locales/` 目录；对 `locales/` 下已存在且已送审的国际化翻译，不允许在 Bugfix 中直接用设计稿文案覆盖，而应保持产品文案不变并反向推动设计修正设计稿
 3. 在业务源码仓库内完成代码修复和验证
-4. 调用 `playbooks/media/deploy/scripts/deploy.sh --channel <channel>` 执行单 Bug 对应渠道部署
+4. 调用 `playbooks/media/deploy/scripts/deploy.sh --channel <channel>`，由它转发到 media 仓库执行单 Bug 对应渠道部署
 5. 验证服务是否正常
 6. 调用 `platforms/zentao/scripts/resolve-bug.sh` 回填禅道处理结果
 

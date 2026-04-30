@@ -9,7 +9,7 @@
 - `node --test platforms/zentao/scripts/resolve-bug-rules.test.js`：运行当前已有的自动化规则测试。
 - `bash platforms/zentao/scripts/get-token.sh`：校验禅道认证并导出 Shell 环境变量。
 - `bash platforms/zentao/scripts/get-bug.sh --bug <id>`：拉取指定 Bug，便于手工验证流程。
-- `bash playbooks/media/deploy/scripts/deploy.sh --channel mainland --dry-run`：只打印发布输入，不真正部署。
+- `bash playbooks/media/deploy/scripts/deploy.sh --channel mainland --dry-run`：通过 media 仓库部署脚本预演，不真正部署。
 - `bash -n <script-path>`：在提交前检查 Shell 脚本语法。
 
 ## 代码风格与命名约定

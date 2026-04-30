@@ -19,7 +19,7 @@
 - `deployed`：本次要求的渠道都已部署完成，等待统一 resolve
 - `resolved`：已从活跃队列移出，并写入归档目录
 
-队列内部还会使用 `deployLock` 和 `resolveLock` 做批处理保护，避免同一批条目被并发重复处理。已成功 resolve 的条目不会继续留在活跃队列里，而是按批次归档。部署阶段默认尝试所有有服务器配置的渠道；若未显式限渠道且 `mainland` 与 `international` 都已配置，就应把这两条渠道都视为本次必需目标。任一必需渠道失败时，只能清锁并保留 `ready`，不能继续进入 resolve。像 `【国际化】` 这样的禅道标题前缀只当作阅读噪音，不作为部署渠道判断依据。
+队列内部还会使用 `deployLock` 和 `resolveLock` 做批处理保护，避免同一批条目被并发重复处理。已成功 resolve 的条目不会继续留在活跃队列里，而是按批次归档。部署阶段默认尝试所有有服务器配置的渠道；若未显式限渠道且 `mainland` 与 `international` 都已配置，就应把这两条渠道都视为本次必需目标。任一必需渠道失败时，只能清锁并保留 `ready`，不能继续进入 resolve。像 `【国际化】` 这样的禅道标题前缀只当作阅读噪音，不作为部署渠道判断依据。实际部署动作由 `/Users/chengpeiquan/Documents/projects/trim-inc/media` 内的脚本完成，本仓库只负责 queue 审批和状态流转。
 
 ## I18n Copy Boundary
 

@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${ROOT_DIR:-$(cd -- "$SCRIPT_DIR/../../../.." && pwd)}"
 QUEUE_STORE_MODULE="$ROOT_DIR/playbooks/media/bugfix/lib/queue-store.js"
 DEPLOY_SCRIPT="${MEDIA_DEPLOY_SCRIPT:-$ROOT_DIR/playbooks/media/deploy/scripts/deploy.sh}"
-CONFIG_DIR="${MEDIA_CONFIG_DIR:-$ROOT_DIR/configs/media}"
+DEPLOY_ALL_SCRIPT="${MEDIA_DEPLOY_ALL_SCRIPT:-$ROOT_DIR/playbooks/media/deploy/scripts/deploy-all-channels.sh}"
 channel=""
 dry_run=0
 
@@ -55,38 +55,17 @@ if [[ "$ready_count" == "0" ]]; then
   exit 1
 fi
 
-channels_json="$(CONFIG_DIR="$CONFIG_DIR" ROOT_DIR="$ROOT_DIR" REQUESTED_CHANNEL="$channel" node <<'NODE'
-const path = require('node:path');
-const { loadProjectConfig } = require(path.join(process.env.ROOT_DIR, 'platforms/config/lib/load-project-config'));
+if [[ -n "$channel" ]]; then
+  deploy_target="$channel"
+else
+  deploy_target="all media repo deployable channels"
+fi
 
-function clean(value) {
-  if (typeof value !== 'string') return '';
-  const trimmed = value.trim();
-  if (!trimmed || trimmed === 'fill-me' || trimmed.startsWith('//')) return '';
-  return trimmed;
-}
-
-const config = loadProjectConfig({
-  project: 'media',
-  configDir: process.env.CONFIG_DIR,
-});
-const deploy = config.deploy || {};
-const requested = process.env.REQUESTED_CHANNEL || '';
-const supported = requested ? [requested] : ['mainland', 'international'];
-const deployable = supported.filter((name) => {
-  const servers = deploy.channels?.[name]?.servers;
-  return Array.isArray(servers) && servers.some((server) => clean(server));
-});
-process.stdout.write(JSON.stringify(deployable));
-NODE
-)"
-
-QUEUE_JSON="$ready_json" CHANNELS_JSON="$channels_json" node <<'NODE'
+QUEUE_JSON="$ready_json" DEPLOY_TARGET="$deploy_target" node <<'NODE'
 const items = JSON.parse(process.env.QUEUE_JSON || '[]');
-const channels = JSON.parse(process.env.CHANNELS_JSON || '[]');
 
 process.stdout.write('Batch deploy approval summary\n');
-process.stdout.write(`channels: ${channels.length > 0 ? channels.join(', ') : '(none configured)'}\n`);
+process.stdout.write(`channels: ${process.env.DEPLOY_TARGET}\n`);
 process.stdout.write(`bugs: ${items.length}\n`);
 
 for (const item of items) {
@@ -148,24 +127,15 @@ NODE
 
 mark_deploying
 
-failed_channels=()
-while IFS= read -r deploy_channel; do
-  if [[ -z "$deploy_channel" ]]; then
-    continue
-  fi
-  if ! bash "$DEPLOY_SCRIPT" --channel "$deploy_channel"; then
-    failed_channels+=("$deploy_channel")
-  fi
-done < <(CHANNELS_JSON="$channels_json" node <<'NODE'
-const channels = JSON.parse(process.env.CHANNELS_JSON || '[]');
-for (const channel of channels) {
-  process.stdout.write(`${channel}\n`);
-}
-NODE
-)
+deploy_failed=0
+if [[ -n "$channel" ]]; then
+  bash "$DEPLOY_SCRIPT" --channel "$channel" || deploy_failed=1
+else
+  bash "$DEPLOY_ALL_SCRIPT" || deploy_failed=1
+fi
 
-if [[ ${#failed_channels[@]} -gt 0 ]]; then
-  echo "Deploy warnings: failed channels -> ${failed_channels[*]}" >&2
+if [[ "$deploy_failed" -ne 0 ]]; then
+  echo "Deploy warnings: failed deploy target -> $deploy_target" >&2
   clear_deploy_locks
   echo "Batch kept in ready state; do not continue to resolve until all required channels deploy successfully." >&2
   exit 1
