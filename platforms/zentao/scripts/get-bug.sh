@@ -64,11 +64,14 @@ request_bug() {
 
 eval "$(bash "$GET_TOKEN_SCRIPT")"
 
-if ! request_bug "$ZENTAO_TOKEN"; then
-  if [[ "$?" -ne 10 ]]; then
-    exit 1
-  fi
+set +e
+request_bug "$ZENTAO_TOKEN"
+rc=$?
+set -e
 
+if [[ "$rc" -eq 10 ]]; then
   eval "$(bash "$GET_TOKEN_SCRIPT" --force-refresh)"
   request_bug "$ZENTAO_TOKEN"
+elif [[ "$rc" -ne 0 ]]; then
+  exit "$rc"
 fi

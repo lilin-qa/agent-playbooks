@@ -1,0 +1,33 @@
+{
+  "targetUrl": "https://app.example.com",
+  "login": {
+    "mode": "manual",
+    "instructions": "Open the target URL and wait for the human to complete login before running cases."
+  },
+  "evidenceDir": ".state/zentao-browser-test",
+  "writeMode": "confirm",
+  "browser": {
+    "mode": "external",
+    "preferred": "chrome",
+    "headless": false,
+    "viewport": {
+      "width": 1600,
+      "height": 1000
+    },
+    "launchArgs": ["--start-maximized"],
+    "fallbackMode": "in-app"
+  },
+  "executionMode": "audit",
+  "unstableCasePolicy": {
+    "maxAttempts": 2,
+    "allowBlockedWrite": true,
+    "autoWriteOnlyStable": true,
+    "neverAutoWrite": ["needs-review", "flaky"]
+  },
+  "evidence": {
+    "screenshots": "every-click",
+    "saveDomSnapshot": true,
+    "saveVisibleText": true,
+    "saveActionTimeline": true
+  }
+}

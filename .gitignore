@@ -1,6 +1,7 @@
 # Local auth and machine-specific secrets
 configs/*/auth.local.json
 configs/zentao.local.json
+configs/*.local.json
 docs/plans/
 
 # Common OS noise

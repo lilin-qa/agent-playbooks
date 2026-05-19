@@ -163,11 +163,29 @@ fi
 
 eval "$(bash "$GET_TOKEN_SCRIPT")"
 
-if ! request_resolve "POST" "$ZENTAO_TOKEN" "$payload"; then
-  if [[ "$?" -ne 10 ]]; then
-    exit 1
-  fi
+set +e
+request_resolve "POST" "$ZENTAO_TOKEN" "$payload"
+rc=$?
+set -e
 
+if [[ "$rc" -eq 10 ]]; then
+  # 401 命中：先刷 token，然后重查 bug 状态，确认是否真的还需要 resolve。
+  # 写操作的 401 是模糊状态——上一次请求可能在禅道侧已经落库，只是响应阶段失效。
+  # 若状态已变为已解决/已关闭，则跳过重发，避免重复 resolve。
   eval "$(bash "$GET_TOKEN_SCRIPT" --force-refresh)"
+  recheck_json="$(bash "$GET_BUG_SCRIPT" --bug "$bug_id")"
+  already_resolved="$(BUG_JSON="$recheck_json" node <<'NODE'
+const bug = JSON.parse(process.env.BUG_JSON || '{}');
+const status = String(bug.status || '').toLowerCase();
+process.stdout.write(status === 'resolved' || status === 'closed' ? '1' : '0');
+NODE
+)"
+  if [[ "$already_resolved" == "1" ]]; then
+    echo "Bug $bug_id already resolved/closed after 401 retry; skipping duplicate POST." >&2
+    printf '%s' "$recheck_json"
+    exit 0
+  fi
   request_resolve "POST" "$ZENTAO_TOKEN" "$payload"
+elif [[ "$rc" -ne 0 ]]; then
+  exit "$rc"
 fi

@@ -66,6 +66,8 @@ Prefer existing scripts over handwritten replacements:
 
 - `platforms/zentao/scripts/get-token.sh`
 - `platforms/zentao/scripts/get-bug.sh`
+- `platforms/zentao/scripts/get-testcase.sh` —— 当 Bug 引用了 ZenTao 用例 ID（例如 `caseID`、关联用例、复现步骤指向某条 case），用 `--case <id>` 拉取用例 `precondition` 和 `steps` 作为复现依据；与 Bug 无关时不要调用
+- `platforms/zentao/scripts/get-testtask-cases.sh` —— 当 Bug 引用 ZenTao 测试单（testtask）而不是单条 case 时，用 `--task <id>` 拉测试单元数据；加 `--with-steps` 同时把测试单内每条用例的完整 `precondition` 和 `steps` 内嵌到 `testcases[].caseDetail`，避免循环单独调 `get-testcase.sh`。如果只关心 case ID 清单（不需要步骤），省略 `--with-steps`
 - `platforms/zentao/scripts/resolve-bug.sh`
 - `playbooks/os/bugfix/scripts/queue-bug.sh`
 - `playbooks/os/bugfix/scripts/list-queue.sh`
