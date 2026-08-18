@@ -17,7 +17,7 @@
     "launchArgs": ["--start-maximized"],
     "fallbackMode": "in-app"
   },
-  "executionMode": "audit",
+  "executionMode": "fast",
   "unstableCasePolicy": {
     "maxAttempts": 2,
     "allowBlockedWrite": true,
@@ -25,9 +25,23 @@
     "neverAutoWrite": ["needs-review", "flaky"]
   },
   "evidence": {
-    "screenshots": "every-click",
-    "saveDomSnapshot": true,
-    "saveVisibleText": true,
-    "saveActionTimeline": true
+    "screenshots": "key-steps",
+    "saveDomSnapshot": "judgment-only",
+    "saveVisibleText": "judgment-only",
+    "saveActionTimeline": true,
+    "domScope": "judgment-region",
+    "visibleTextScope": "judgment-region",
+    "debugModeScreenshots": "every-click",
+    "escalateToDebugOn": ["needs-review", "flaky", "surprising-fail"]
+  },
+  "knownPaths": {
+    "seek": {
+      "contentSecurity": "/settings/content-security"
+    }
+  },
+  "performance": {
+    "maxEntryDiscoveryMinutes": 3,
+    "groupRelatedCases": true,
+    "reuseEvidenceAcrossCases": true
   }
 }

@@ -204,23 +204,6 @@ function renderTimeline(caseId, runDir) {
   )}</tbody></table>`;
 }
 
-function renderTextExcerpt(caseId, runDir, title, relativePath) {
-  const rel = safeRelativePath(relativePath);
-  if (!rel) {
-    return '';
-  }
-
-  const filePath = path.join(runDir, 'cases', String(caseId), rel);
-  const text = readOptionalText(filePath).trim();
-
-  if (!text) {
-    return '';
-  }
-
-  const excerpt = text.length > 1200 ? `${text.slice(0, 1200)}\n...` : text;
-  return `<details><summary>${escapeHtml(title)}</summary><pre>${escapeHtml(excerpt)}</pre></details>`;
-}
-
 function renderCaseDetails(runDir, summaryCase, sourceCase, result) {
   const caseId = summaryCase.caseId;
   const testCase = sourceCase || {};
@@ -237,13 +220,6 @@ function renderCaseDetails(runDir, summaryCase, sourceCase, result) {
     )}</td><td>${statusBadge(step.status)}</td><td>${nl2br(step.actual || '')}</td></tr>`;
   });
 
-  const firstEvidence = steps.flatMap((step) => step.evidence || []);
-  const textSections = firstEvidence
-    .filter((evidence) => evidence.endsWith('.txt') || evidence.endsWith('.html'))
-    .slice(0, 4)
-    .map((evidence) => renderTextExcerpt(caseId, runDir, evidence.includes('dom') ? 'DOM 文本摘录' : '页面文本摘录', evidence))
-    .join('\n');
-
   return `<section class="case">
 <h2>#${caseId} ${escapeHtml(firstNonEmpty(result.title, testCase.title, summaryCase.title))}</h2>
 <p><b>状态</b> ${statusBadge(result.status)}
@@ -258,7 +234,6 @@ function renderCaseDetails(runDir, summaryCase, sourceCase, result) {
   )}</tbody></table>
 <h3>执行时间线</h3>
 ${renderTimeline(caseId, runDir)}
-${textSections}
 </section>`;
 }
 
@@ -301,6 +276,25 @@ function renderFlakyStats(summary, runDir) {
   }
 
   return items.length ? `<ul>${items.join('\n')}</ul>` : '<p class="muted">无 flaky 用例。</p>';
+}
+
+function renderEfficiency(summary) {
+  const browser = summary.browser || {};
+  const viewport = browser.viewport ? `${browser.viewport.width || ''}x${browser.viewport.height || ''}` : '';
+  const items = [
+    ['执行模式', summary.executionMode || ''],
+    ['浏览器', [browser.mode, browser.name, viewport].filter(Boolean).join(' / ')],
+    ['选择范围', summary.selection || ''],
+    ['前置条件处理', summary.preconditionPolicy || ''],
+  ].filter(([, value]) => String(value || '').trim());
+
+  if (!items.length) {
+    return '<p class="muted">无额外执行效率信息。</p>';
+  }
+
+  return `<table><tbody>${items
+    .map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${nl2br(value)}</td></tr>`)
+    .join('\n')}</tbody></table>`;
 }
 
 function buildReport(runDir, summary, source) {
@@ -373,6 +367,8 @@ table{width:100%;border-collapse:collapse;background:white;border:1px solid #dde
 ${renderManualAttention(summary, sourceIndex, runDir)}
 <h2>Flaky 统计</h2>
 ${renderFlakyStats(summary, runDir)}
+<h2>执行效率</h2>
+${renderEfficiency(summary)}
 <h2>用例列表</h2>
 <table><thead><tr><th>Case</th><th>P</th><th>标题</th><th>本地结果</th><th>ZenTao 当前结果</th><th>置信度</th><th>可回填</th><th>执行人</th><th>执行次数</th><th>证据</th></tr></thead><tbody>${rows.join(
     '\n'

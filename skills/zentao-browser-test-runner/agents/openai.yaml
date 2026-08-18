@@ -1,4 +1,4 @@
 interface:
   display_name: "Zentao Browser Test Runner"
-  short_description: "Audit unstable ZenTao cases in browser with evidence reports"
-  default_prompt: "Use $zentao-browser-test-runner to execute pending ZenTao testtask cases in browser audit mode, save screenshots/DOM evidence, summarize flaky or blocked cases, and confirm before writing allowed results."
+  short_description: "Run ZenTao cases in browser with fast/debug evidence reports"
+  default_prompt: "Use $zentao-browser-test-runner to execute pending ZenTao testtask cases in fast mode, save key evidence, summarize flaky or blocked cases, and confirm before writing allowed results."

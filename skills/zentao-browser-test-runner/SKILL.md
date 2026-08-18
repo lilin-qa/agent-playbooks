@@ -1,11 +1,11 @@
 ---
 name: zentao-browser-test-runner
-description: Use when Codex needs to read ZenTao testtask testcases, execute unstable or possibly blocked testcase steps in a browser, collect auditable evidence, classify pass/fail/blocked/needs-review/flaky outcomes, generate a local HTML evidence report, and optionally record allowed results back to ZenTao after confirmation or safe auto-write rules.
+description: Use when Codex needs to read ZenTao testtask testcases, execute unstable or possibly blocked testcase steps in a browser, collect right-sized auditable evidence, classify pass/fail/blocked/needs-review/flaky outcomes, generate a local HTML evidence report, and optionally record allowed results back to ZenTao after confirmation or safe auto-write rules. Supports fast mode for lower token and browser time, and debug mode for detailed evidence on unknown or disputed workflows.
 ---
 
 # Zentao Browser Test Runner
 
-Run ZenTao testtask cases through the browser in audit mode. The main deliverable is a reviewable evidence package that lets a human verify what happened after the run. Use the repo scripts for ZenTao reads and writes; do not handwrite ad hoc curl calls.
+Run ZenTao testtask cases through a browser and produce a reviewable evidence package. Use repository ZenTao scripts for reads and writes; do not handwrite ad hoc curl calls.
 
 ## Required Context
 
@@ -22,6 +22,8 @@ Use these scripts:
 - `platforms/zentao/scripts/generate-browser-test-report.js`
 - `platforms/zentao/scripts/validate-browser-test-audit.js`
 
+Read `references/seek-known-paths.md` only when the target is Seek or the cases mention Seek, share links, external links, content security, asset watermark, layout, fields, or sorting.
+
 If `configs/zentao-browser-test.local.json` is missing, ask the user to create it from `configs/examples/zentao-browser-test.example.json`. Do not ask for secrets in chat.
 
 ## Default Policy
@@ -29,14 +31,43 @@ If `configs/zentao-browser-test.local.json` is missing, ask the user to create i
 Treat testcases as unstable unless the user says otherwise.
 
 - Default `writeMode` to `confirm`.
-- Default `executionMode` to `audit`.
+- Default `executionMode` to `fast`.
+- Treat `pending` / `未执行` strictly as ZenTao cases with no recorded result: `lastRunResult` is empty and `results` is `0`. Cases already recorded as `pass`, `fail`, or `blocked` are not pending and must not be selected for "没有执行过的用例" runs.
 - Default `unstableCasePolicy.maxAttempts` to `2`.
 - Allow `blocked` as a ZenTao write candidate.
 - Never auto-write `needs-review` or `flaky`.
-- On the first implementation pass, capture screenshots for every click and input. Later runs may switch to key-step screenshots only.
-- Save action timelines, DOM snapshots, and visible text so the user can audit the run without watching live browser execution.
+- Default screenshots to `key-steps`; switch to `every-click` only in `debug` mode, when the user asks, the path is new/unknown, or a failed/blocked judgment needs stronger proof.
+- Save action timelines for every case. In `fast` mode, save visible text and DOM only when needed for a judgment or failure explanation. In `debug` mode, save before/after text and DOM around important interactions; store scoped excerpts, not whole-page dumps, unless the user explicitly asks for full evidence.
+- Reuse evidence across cases that exercise the same screen and state. Do not reopen the same page for every case when a grouped probe can prove multiple expectations.
 - If the user explicitly allows data changes, do not mark a testcase `blocked` only because it changes fields, layout, sort, or other share settings. Perform the requested change, save it, and verify the downstream behavior with evidence.
 - When a testcase expects behavior on the share detail page, opening only the share settings page is insufficient. Open the actual public/internal share link after saving or configuring, and capture evidence from that share page.
+- Treat ZenTao `precondition` as required test state, not as a step to skip. If a listed precondition already exists, reuse it and record how it was verified. If it does not exist and the user has allowed data changes, construct it before executing the test steps. Only mark the case `blocked` for preconditions when construction fails, permission is missing, the path is unclear, or creating the data would be unsafe.
+
+## Execution Modes
+
+Use exactly one of these modes:
+
+| Mode | Use when | Evidence and timing policy |
+| --- | --- | --- |
+| `fast` | Default daily execution, known Seek workflows, batch runs, or when the user says the run was too slow. | Reuse known paths and cached evidence, precheck state through API when possible, group related cases, capture only key screenshots, skip DOM/text unless needed, stop once behavior is clear. |
+| `debug` | First-time exploration, disputed behavior, flaky results, difficult blocked cases, or when the user asks to see every click. | Capture before/after screenshots for important clicks and inputs, keep scoped DOM/text excerpts, record more locator and page-state notes, expect higher browser time and token use. |
+
+Compatibility aliases:
+
+- Treat `fast-audit` as `fast`.
+- Treat `audit` and `deep-audit` as `debug`.
+
+Use `fast` unless the user explicitly requests full evidence or the workflow is unknown.
+
+- Spend at most 2-3 minutes discovering entry points. If a known path applies, use it immediately.
+- Run one feature-level probe per related group, then map observations to individual cases.
+- Capture screenshots at: page loaded, before save/mutation, after save/mutation, and judgment point.
+- Capture DOM/visible text only for the active panel, dialog, toast, or detail region being judged.
+- Summarize repeated observations once in `summary.json.observations` and link shared screenshots from each case result.
+- Escalate a single case from `fast` to `debug` evidence only when the result is surprising, flaky, or likely to be disputed.
+- Stop early when the product behavior is clear and repeating would only create more noise or mutate data unnecessarily.
+
+Use `debug` when the user asks for every-click screenshots, full DOM text, first-time exploration, or highly disputed behavior. In this mode, expect higher browser time and token use.
 
 ## Result Rules
 
@@ -91,8 +122,9 @@ When a case requires changing layout, card size, aspect ratio, field visibility,
    - `--limit`: positive integer; applies after status, assignee, title, priority, case-range, and sort.
    - `--case-range`: inclusive testcase ID range, written as `<from>..<to>`; descending ranges such as `85479..85440` are valid.
    - `--case-from` and `--case-to`: equivalent explicit bounds when a separate range is easier to pass.
-   - write mode: `confirm` or `auto`; default to `configs/zentao-browser-test.local.json` and then `confirm`.
-   - evidence mode: `every-click` or `key-steps`; default to `every-click`.
+   - write mode: `confirm` or `auto`; default to config and then `confirm`.
+   - execution mode: `fast` or `debug`; default to config and then `fast`. Accept legacy aliases `fast-audit` -> `fast`, `audit` / `deep-audit` -> `debug`.
+   - evidence mode: `key-steps` or `every-click`; default to `key-steps` in `fast` and `every-click` only for `debug` or explicit user request.
    - browser mode: `external`, `in-app`, or `auto`; default to `external` for desktop web apps with responsive side panels.
    - viewport: default to at least `1600x1000` when using an external browser.
 2. Run:
@@ -121,7 +153,11 @@ bash platforms/zentao/scripts/get-testtask-runnable-cases.sh --task 447 --filter
 ```
 
 3. Stop if there are no runnable cases. Report the task name, filter, and counts.
-4. Open `targetUrl` in the configured browser. Prefer an external visible Chrome/Edge window for apps whose desktop controls collapse in the Codex in-app browser. Use the in-app Browser skill only when the user asks for it or when external browser launch is unavailable.
+4. Group cases by product area, page, and shared preconditions. Choose a probe plan before opening the browser:
+   - Use known paths first, especially for Seek.
+   - Avoid broad click/DOM scans unless a known path fails.
+   - Record the planned groups and any skipped exploratory paths in `summary.json`.
+5. Open `targetUrl` in the configured browser. Prefer an external visible Chrome/Edge window for apps whose desktop controls collapse in the Codex in-app browser. Use the in-app Browser skill only when the user asks for it or when external browser launch is unavailable.
    - For `browser.mode: external`, launch a real browser window with Playwright or the local browser executable, `headless: false`, and a large desktop viewport such as `1600x1000`.
    - Record `browser.mode`, executable name, viewport size, and device scale factor in `summary.json`.
    - If the external browser cannot be launched and the run falls back to in-app browser, write that fallback reason into `summary.json` and the report.
@@ -131,23 +167,25 @@ bash platforms/zentao/scripts/get-testtask-runnable-cases.sh --task 447 --filter
    - If the testcase has a downstream share-page expectation, copy/open the real share link after saving. A baseline share page opened before the change does not satisfy an after-save verification step.
    - If the testcase expects field or metadata display/editing for a shared asset, click into an asset/file detail page from the share page before judging.
    Follow `login.instructions`.
-5. For each testcase:
+6. For each testcase or grouped testcase probe:
    - Read `title`, `precondition`, and each `steps[].desc` / `steps[].expect`.
-   - Create a per-case evidence directory before acting.
-   - Execute the case in attempts, up to `unstableCasePolicy.maxAttempts` when the outcome is uncertain or the case is suspected to be unstable.
-   - Stop early only when the result is clear and repeat execution would be harmful or would mutate data unexpectedly.
-   - Before and after every click or input, save a screenshot when `evidence.screenshots` is `every-click`.
-   - Save the current URL, visible text, and DOM snapshot at every judgment point.
-   - Record every action in `timeline.jsonl`.
+   - Verify each precondition before executing steps. Reuse existing state when present; otherwise construct the missing state when data changes are allowed, and save evidence of before/after counts, created records, or failed construction attempts.
+   - Create per-case evidence directories before writing results.
+   - Execute attempts up to `unstableCasePolicy.maxAttempts` when the outcome is uncertain or suspected unstable.
+   - Stop early when the result is clear and repeat execution would be harmful, slow, or would mutate data unnecessarily.
+   - In `fast`, save screenshots only at key judgment points and skip DOM/visible-text files unless they support the judgment, a failure, or a blocked reason.
+   - In `debug`, save before/after screenshots for each important click/input when configured, plus scoped visible text and DOM excerpts.
+   - Save current URL at judgment points.
+   - Record every meaningful action in `timeline.jsonl`; avoid logging low-value polling or repeated waits.
    - Judge each attempt as `pass`, `fail`, `blocked`, or `needs-review`.
    - If attempts disagree, mark the final case status as `flaky`.
-6. Write audit artifacts under:
+7. Write audit artifacts under:
 
 ```text
 <evidenceDir>/<task-id>/<timestamp>/
 ```
 
-7. Write `summary.json`, `flaky-cases.json`, and `needs-review-cases.json`, then generate `report.html` with the repo generator:
+8. Write `summary.json`, `flaky-cases.json`, and `needs-review-cases.json`, then generate `report.html` with the repo generator:
 
 ```bash
 node platforms/zentao/scripts/generate-browser-test-report.js --run-dir <evidenceDir>/<task-id>/<timestamp>
@@ -155,14 +193,14 @@ node platforms/zentao/scripts/generate-browser-test-report.js --run-dir <evidenc
 
 The generator is UTF-8 encoded and must be used instead of inline PowerShell or ad hoc HTML generation. It fails if any generated HTML/JSON artifact contains suspicious consecutive `???`, which usually means Chinese text was already lost during local script generation.
 
-8. Validate the audit package if the validator is available:
+9. Validate the audit package if the validator is available:
 
 ```bash
 node platforms/zentao/scripts/validate-browser-test-audit.js --run-dir <evidenceDir>/<task-id>/<timestamp>
 ```
 
-9. Validate allowed ZenTao write candidates with `record-testcase-result.sh --dry-run`.
-10. Record results according to the selected write mode:
+10. Validate allowed ZenTao write candidates with `record-testcase-result.sh --dry-run`.
+11. Record results according to the selected write mode:
     - `confirm`: present the report path, write-candidate summary, flaky summary, and dry-run payloads; wait for explicit human confirmation before any `--write`.
     - `auto`: write only stable `pass`, `fail`, and `blocked` candidates after dry-run validation. Skip `needs-review` and `flaky`, and list them in the final response.
 
@@ -189,8 +227,8 @@ Create this structure:
       visible-text/
         attempt-1-step-<step-id>-after.txt
       screenshots/
-        attempt-1-001-before-click.png
-        attempt-1-002-after-click.png
+        attempt-1-001-page-loaded.png
+        attempt-1-002-judgment.png
 ```
 
 Use relative links in `report.html`. Do not inline screenshots as base64.
@@ -220,7 +258,7 @@ Use relative links in `report.html`. Do not inline screenshots as base64.
       "expected": "Expected result from ZenTao.",
       "actual": "Actual browser observation.",
       "evidence": [
-        "screenshots/attempt-1-002-after-click.png",
+        "screenshots/attempt-1-002-judgment.png",
         "visible-text/attempt-1-step-225523-after.txt",
         "dom-snapshots/attempt-1-step-225523-after.txt"
       ]
@@ -229,10 +267,10 @@ Use relative links in `report.html`. Do not inline screenshots as base64.
 }
 ```
 
-`timeline.jsonl` should use one JSON object per action:
+`timeline.jsonl` should use one JSON object per meaningful action:
 
 ```json
-{"time":"2026-05-18 10:32:11","attempt":1,"caseId":84803,"stepId":225523,"actionType":"click","action":"Open the created-time filter","url":"http://example/app","beforeScreenshot":"screenshots/attempt-1-001-before-click.png","afterScreenshot":"screenshots/attempt-1-002-after-click.png","visibleText":"visible-text/attempt-1-step-225523-after.txt","domSnapshot":"dom-snapshots/attempt-1-step-225523-after.txt"}
+{"time":"2026-05-18 10:32:11","attempt":1,"caseId":84803,"stepId":225523,"actionType":"click","action":"Open the created-time filter","url":"http://example/app","afterScreenshot":"screenshots/attempt-1-002-judgment.png","visibleText":"visible-text/attempt-1-step-225523-after.txt","domSnapshot":"dom-snapshots/attempt-1-step-225523-after.txt"}
 ```
 
 For `fail` or `blocked`, include a Chinese reason with:
@@ -275,7 +313,8 @@ Do not create auto-write commands for `needs-review` or `flaky`.
 - Manual attention: all `needs-review`, `flaky`, and local-vs-ZenTao mismatches.
 - Flaky statistics: case ID, title, attempt results, difference reason, and evidence links for each attempt.
 - Case table: case ID, title, local result, ZenTao current result, confidence, write candidate, runner, execution count, and evidence link.
-- Case details: original ZenTao precondition, steps, expected results, action timeline, screenshots, visible text, DOM snapshot excerpts, actual result, reason, and payload dry run when present.
+- Case details: original ZenTao precondition, steps, expected results, action timeline, screenshots, visible text excerpt, DOM excerpt, actual result, reason, and payload dry run when present.
+- Execution efficiency summary: execution mode, grouped probes, known paths used, exploratory paths skipped, and time-consuming blockers.
 - Sensitive-data check summary: confirm that the report does not include passwords, tokens, cookies, or session IDs.
 
 ## Safety
