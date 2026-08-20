@@ -1,0 +1,52 @@
+[
+  {
+    "module": "登录与初始化",
+    "title": "未初始化环境通过 NAS 授权登录后进入初始化页",
+    "priority": "P0",
+    "preconditions": [
+      "影视服务处于未初始化状态",
+      "NAS 管理员账号可正常登录"
+    ],
+    "steps": [
+      {
+        "step": "访问 /v/ 入口并完成 NAS 授权登录",
+        "expected": "页面跳转到初始化页面"
+      }
+    ],
+    "sourceRefs": [
+      "product",
+      "design"
+    ],
+    "assumptions": [],
+    "tags": [
+      "happy-path",
+      "auth",
+      "bootstrap"
+    ]
+  },
+  {
+    "module": "搜索",
+    "title": "搜索关键词为空时提示输入关键词",
+    "priority": "P1",
+    "preconditions": [
+      "用户已进入搜索页"
+    ],
+    "steps": [
+      {
+        "step": "保持搜索框为空并直接触发搜索",
+        "expected": "页面提示先输入关键词，且不发起搜索请求"
+      }
+    ],
+    "sourceRefs": [
+      "design"
+    ],
+    "assumptions": [
+      "若产品文档未单独描述空关键词处理，则按设计稿中的校验提示生成异常用例"
+    ],
+    "tags": [
+      "abnormal",
+      "validation",
+      "search"
+    ]
+  }
+]

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Trim Generating Zentao XMind Cases"
+  short_description: "Turn docs and designs into ZenTao-importable XMind cases"
+  default_prompt: "Use $trim-generating-zentao-xmind-cases to turn the available product docs and design materials for one feature slice into a ZenTao-importable XMind file, then report the sources used, the assumptions made, and the final output path."
+
+policy:
+  allow_implicit_invocation: true

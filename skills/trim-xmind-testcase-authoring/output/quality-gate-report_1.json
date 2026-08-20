@@ -1,0 +1,98 @@
+{
+  "passed": false,
+  "failure_count": 1,
+  "inputs": {
+    "xmind": "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\testcase-zentao-scenario_1.xmind",
+    "matrix": "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\coverage-matrix-atomic_1.md",
+    "ledger": "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\source-ledger_1.md",
+    "source": "",
+    "disposition": ""
+  },
+  "checks": [
+    {
+      "label": "check source ledger",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\check_source_ledger.py",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\source-ledger_1.md",
+        "--strict",
+        "--matrix",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\coverage-matrix-atomic_1.md",
+        "--warnings-output",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\quality-gate-warnings-1\\source-ledger-warnings.json"
+      ],
+      "exit_code": 0,
+      "stdout": "ledger row count: 27\n{\"status_counts\": {\"out-of-scope\": 1, \"extracted\": 23, \"non-requirement\": 0, \"pending\": 3}}\n{\"requirement_signal_row_count\": 17}\nwarnings: 0\n",
+      "stderr": ""
+    },
+    {
+      "label": "triage source ledger warnings",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\triage_source_ledger_warnings.py",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\quality-gate-warnings-1\\source-ledger-warnings.json",
+        "--matrix",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\coverage-matrix-atomic_1.md",
+        "-o",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\quality-gate-warnings-1\\source-ledger-triage.json"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "label": "check coverage matrix",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\check_coverage_matrix.py",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\coverage-matrix-atomic_1.md",
+        "--strict"
+      ],
+      "exit_code": 0,
+      "stdout": "matrix row count: 157\n{\"status_counts\": {\"covered\": 136, \"merged\": 6, \"out-of-scope\": 0, \"pending\": 15}}\n{\"type_counts\": {\"display\": 48, \"permission\": 9, \"interaction\": 17, \"default\": 5, \"validation\": 7, \"state\": 38, \"other\": 5, \"branch\": 11, \"option\": 5, \"error\": 12}}\n{\"state_change_row_count\": 77}\nwarnings: 0\n",
+      "stderr": ""
+    },
+    {
+      "label": "validate xmind parser export",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\validate_xmind.py",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\testcase-zentao-scenario_1.xmind"
+      ],
+      "exit_code": 2,
+      "stdout": "",
+      "stderr": "xmind2testcase parser not found. Set XMIND2TESTCASE_ROOT to the webtool directory or pass --parser-root /path/to/xmind2testcases/webtool.\n"
+    },
+    {
+      "label": "lint xmind quality",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\lint_xmind_quality.py",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\testcase-zentao-scenario_1.xmind"
+      ],
+      "exit_code": 0,
+      "stdout": "parsed testcase count: 31\nwarnings:\n- missing strong evidence: 0\n- weak evidence only: 0\n- follow-up wording inside main suites: 0\n- one-step testcases: 0\n- oversized testcases (>6 steps): 0\n- combined option/state steps: 0\n- thin state-changing workflows: 0\n\n",
+      "stderr": ""
+    },
+    {
+      "label": "source ledger pipeline regression",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\test_source_ledger_pipeline.py"
+      ],
+      "exit_code": 0,
+      "stdout": "source-ledger pipeline regression passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "skill package validation",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\validate_skill_package.py"
+      ],
+      "exit_code": 0,
+      "stdout": "required references: 7\nrequired scripts: 10\nreferenced local files: 20\nwarnings: 0\n",
+      "stderr": ""
+    }
+  ]
+}

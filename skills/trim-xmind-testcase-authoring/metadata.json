@@ -1,0 +1,14 @@
+{
+  "title": "TRIM XMind 测试用例编写",
+  "description": "根据产品文档编写或更新符合 xmind2testcase 解析规则和禅道导出结构的 XMind 测试用例。",
+  "version": "0.2.1",
+  "primaryTag": "quality",
+  "usageModes": [
+    {
+      "id": "default",
+      "label": "编写测试用例",
+      "description": "从需求事实和原子覆盖矩阵生成或修订可导出、可追溯且适合人工执行的 ZenTao 场景 XMind 测试用例。",
+      "request": "请使用 $trim-xmind-testcase-authoring 编写或更新 XMind 测试用例：\n- 产品或模块：<名称>\n- 需求来源：<文档、链接或文件>\n- 现有用例：<可选；XMind 文件路径>\n- 解析器目录：<可选；xmind2testcase 路径>\n- 目标：先形成原子覆盖矩阵，再生成禅道场景用例 XMind，并输出原子点到禅道步骤的映射表"
+    }
+  ]
+}

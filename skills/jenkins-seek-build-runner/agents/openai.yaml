@@ -1,0 +1,3 @@
+display_name: Jenkins Seek Build Runner
+short_description: Trigger Seek frontend/backend Jenkins builds with branch and package parameters.
+default_prompt: 使用 $jenkins-seek-build-runner 前端 origin/dev，后端 origin/v3

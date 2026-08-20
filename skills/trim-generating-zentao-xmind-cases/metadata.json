@@ -1,0 +1,19 @@
+{
+  "title": "生成可导入禅道的 XMind 测试用例",
+  "description": "把产品文档和设计资料收敛成单个功能切片的禅道 XMind 用例文件，并同时输出伴随 JSON。",
+  "primaryTag": "tooling",
+  "usageModes": [
+    {
+      "id": "default",
+      "label": "默认用法",
+      "description": "从产品文档和设计资料直接生成禅道 XMind。",
+      "request": "请使用 $trim-generating-zentao-xmind-cases，基于下面材料生成可导入禅道的 xmind：\n- 产品文档：<链接或片段>\n- 设计稿：<Figma 链接或截图>\n- 功能切片：初始化流程\n- 输出路径：/tmp/media-init-cases.xmind"
+    },
+    {
+      "id": "append-with-dedup",
+      "label": "补充已有用例",
+      "description": "基于已有用例补新增场景，并尽量避免重复导入。",
+      "request": "请使用 $trim-generating-zentao-xmind-cases，基于下面材料补充已有禅道用例：\n- 产品文档：<链接或片段>\n- 设计稿：<Figma 链接或截图>\n- 功能切片：初始化流程\n- 已有用例：<xmind 或 json 路径>\n- 输出路径：/tmp/media-init-new-cases.xmind"
+    }
+  ]
+}

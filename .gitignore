@@ -2,7 +2,10 @@
 configs/*/auth.local.json
 configs/zentao.local.json
 configs/*.local.json
+configs/*.local.*
 docs/plans/
+**/.claude/settings.local.json
+**/cookie/*storage*.json
 
 # Common OS noise
 .DS_Store

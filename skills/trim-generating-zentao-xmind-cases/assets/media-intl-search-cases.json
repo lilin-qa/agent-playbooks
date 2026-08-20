@@ -1,0 +1,254 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-03-13T02:47:13.233Z",
+  "sourceFile": "/tmp/media-intl-search-cases.json",
+  "projectName": "影视国际化",
+  "rootTitle": "影视国际化-搜索优化测试用例",
+  "automationDecision": "decide-at-consumption",
+  "automationDecisionNote": "最终落到 e2e、component 还是 unit，由开发在消费这份 JSON 时根据断言粒度和实现层级决定。",
+  "cases": [
+    {
+      "caseId": "SEARCH-001",
+      "module": "搜索优化",
+      "title": "中文展示语言下支持影片标题全拼搜索",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言，且当前已设置为中文",
+        "媒体库中存在中文标题影片“霸王别姬”"
+      ],
+      "steps": [
+        {
+          "step": "进入搜索入口，在搜索框输入 bawangbieji",
+          "expected": "搜索结果命中影片“霸王别姬”"
+        }
+      ],
+      "sourceRefs": [
+        "product",
+        "existing-case"
+      ],
+      "assumptions": [],
+      "tags": [
+        "happy-path",
+        "i18n"
+      ]
+    },
+    {
+      "caseId": "SEARCH-002",
+      "module": "搜索优化",
+      "title": "中文展示语言下支持影片标题拼音首字母搜索",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言，且当前已设置为中文",
+        "媒体库中存在中文标题影片“霸王别姬”"
+      ],
+      "steps": [
+        {
+          "step": "进入搜索入口，在搜索框输入 bwbj",
+          "expected": "搜索结果命中影片“霸王别姬”"
+        }
+      ],
+      "sourceRefs": [
+        "product",
+        "existing-case"
+      ],
+      "assumptions": [],
+      "tags": [
+        "happy-path",
+        "i18n"
+      ]
+    },
+    {
+      "caseId": "SEARCH-003",
+      "module": "搜索优化",
+      "title": "非中文展示语言下不启用拼音搜索策略",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言，且当前已设置为英文",
+        "媒体库中存在中文标题影片“霸王别姬”",
+        "该样本影片未配置英文别名、拼音别名或其他可被英文策略命中的同义词"
+      ],
+      "steps": [
+        {
+          "step": "进入搜索入口，在搜索框输入 bwbj",
+          "expected": "搜索结果不应仅因中文拼音策略命中“霸王别姬”，避免非中文语言环境被拼音搜索干扰"
+        }
+      ],
+      "sourceRefs": [
+        "product",
+        "existing-case"
+      ],
+      "assumptions": [],
+      "tags": [
+        "abnormal",
+        "i18n",
+        "validation"
+      ]
+    },
+    {
+      "caseId": "SEARCH-004",
+      "module": "搜索优化",
+      "title": "日文展示语言下支持日文词汇分词搜索",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言，且当前已设置为日文",
+        "媒体库中存在日文标题影片“進撃の巨人”"
+      ],
+      "steps": [
+        {
+          "step": "进入搜索入口，在搜索框输入 巨人",
+          "expected": "搜索结果命中影片“進撃の巨人”"
+        }
+      ],
+      "sourceRefs": [
+        "product",
+        "existing-case"
+      ],
+      "assumptions": [],
+      "tags": [
+        "happy-path",
+        "i18n"
+      ]
+    },
+    {
+      "caseId": "SEARCH-005",
+      "module": "搜索优化",
+      "title": "日文展示语言下支持假名音读匹配汉字词汇",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言，且当前已设置为日文",
+        "媒体库中存在汉字标题的日文影片“鬼滅の刃”"
+      ],
+      "steps": [
+        {
+          "step": "进入搜索入口，在搜索框输入 きめつのやいば",
+          "expected": "搜索结果命中影片“鬼滅の刃”"
+        }
+      ],
+      "sourceRefs": [
+        "product",
+        "existing-case"
+      ],
+      "assumptions": [],
+      "tags": [
+        "happy-path",
+        "i18n"
+      ]
+    },
+    {
+      "caseId": "SEARCH-006",
+      "module": "搜索优化",
+      "title": "日文展示语言下支持罗马字音读匹配汉字词汇",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言，且当前已设置为日文",
+        "媒体库中存在汉字标题的日文影片“鬼滅の刃”"
+      ],
+      "steps": [
+        {
+          "step": "进入搜索入口，在搜索框输入 kimetsunoyaiba",
+          "expected": "搜索结果命中影片“鬼滅の刃”"
+        }
+      ],
+      "sourceRefs": [
+        "product",
+        "existing-case"
+      ],
+      "assumptions": [],
+      "tags": [
+        "happy-path",
+        "i18n"
+      ]
+    },
+    {
+      "caseId": "SEARCH-007",
+      "module": "搜索优化",
+      "title": "切换个人展示语言后搜索策略随当前设置生效",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言",
+        "媒体库中存在中文标题影片“霸王别姬”",
+        "该样本影片未配置英文别名、拼音别名或其他可被英文策略命中的同义词"
+      ],
+      "steps": [
+        {
+          "step": "将个人展示语言设置为中文，进入搜索入口，在搜索框输入 bwbj",
+          "expected": "搜索结果命中影片“霸王别姬”"
+        },
+        {
+          "step": "切换个人展示语言为英文，重新进入搜索入口，在搜索框输入 bwbj",
+          "expected": "搜索结果不应仅因中文拼音策略命中“霸王别姬”"
+        }
+      ],
+      "sourceRefs": [
+        "product"
+      ],
+      "assumptions": [
+        "个人展示语言变更后，后续重新进入搜索页会按最新设置生效对应搜索策略，无需额外重建索引"
+      ],
+      "tags": [
+        "state-switch",
+        "i18n",
+        "boundary"
+      ]
+    },
+    {
+      "caseId": "SEARCH-008",
+      "module": "搜索优化",
+      "title": "日文展示语言下支持片假名音读匹配汉字词汇",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言，且当前已设置为日文",
+        "媒体库中存在汉字标题的日文影片“鬼滅の刃”"
+      ],
+      "steps": [
+        {
+          "step": "进入搜索入口，在搜索框输入 キメツノヤイバ",
+          "expected": "搜索结果命中影片“鬼滅の刃”"
+        }
+      ],
+      "sourceRefs": [
+        "product"
+      ],
+      "assumptions": [
+        "需求中的“假名”包含平假名与片假名两种输入形式，本用例补充验证片假名输入"
+      ],
+      "tags": [
+        "happy-path",
+        "i18n",
+        "boundary"
+      ]
+    },
+    {
+      "caseId": "SEARCH-009",
+      "module": "搜索优化",
+      "title": "非日文展示语言下不启用日文音读搜索策略",
+      "priority": "P1",
+      "preconditions": [
+        "测试账号支持切换个人展示语言，且当前已设置为英文",
+        "媒体库中存在汉字标题的日文影片“鬼滅の刃”",
+        "该样本影片未配置英文别名、日文假名别名、罗马字别名或其他可被英文策略命中的同义词"
+      ],
+      "steps": [
+        {
+          "step": "进入搜索入口，在搜索框输入 キメツノヤイバ",
+          "expected": "搜索结果不应仅因日文假名音读策略命中“鬼滅の刃”"
+        },
+        {
+          "step": "保持英文展示语言，在搜索框输入 kimetsunoyaiba",
+          "expected": "搜索结果不应仅因日文罗马字音读策略命中“鬼滅の刃”"
+        }
+      ],
+      "sourceRefs": [
+        "product"
+      ],
+      "assumptions": [
+        "根据产品文档“根据当前用户的个人展示语言设置，生效对应语言的搜索策略”，非日文环境不启用日文音读匹配策略"
+      ],
+      "tags": [
+        "abnormal",
+        "i18n",
+        "validation"
+      ]
+    }
+  ]
+}

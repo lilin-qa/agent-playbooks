@@ -1,0 +1,26 @@
+{
+  "jenkinsUrl": "https://jks.teiron-inc.cn",
+  "browser": {
+    "mode": "external",
+    "viewport": {
+      "width": 1600,
+      "height": 1000
+    }
+  },
+  "frontend": {
+    "job": "seek-web",
+    "buildUrl": "https://jks.teiron-inc.cn/job/seek-web/build?delay=0sec",
+    "defaultBranch": "origin/dev"
+  },
+  "backend": {
+    "job": "trim-seek",
+    "buildUrl": "https://jks.teiron-inc.cn/job/trim-seek/build?delay=0sec",
+    "defaultBranch": "origin/v3",
+    "pkgmode": "dev",
+    "buildTag": "Mainland",
+    "ARCH": "x86",
+    "frontendpkg": "v1.0.5",
+    "sharefrontendpkg": "share_static_dev.tgz"
+  },
+  "writeArtifactsDir": ".state/jenkins-seek-build"
+}

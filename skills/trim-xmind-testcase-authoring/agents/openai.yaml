@@ -1,0 +1,5 @@
+interface:
+  display_name: "Trim Xmind Testcase Authoring"
+  short_description: "Help with Trim Xmind Testcase Authoring tasks"
+policy:
+  allow_implicit_invocation: true

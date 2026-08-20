@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "failure_count": 0,
+  "inputs": {
+    "xmind": "",
+    "matrix": "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\coverage-matrix-atomic.md",
+    "ledger": "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\source-ledger.md",
+    "source": "",
+    "disposition": ""
+  },
+  "checks": [
+    {
+      "label": "check source ledger",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\check_source_ledger.py",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\source-ledger.md",
+        "--strict",
+        "--matrix",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\coverage-matrix-atomic.md",
+        "--warnings-output",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\quality-gate-warnings\\source-ledger-warnings.json"
+      ],
+      "exit_code": 0,
+      "stdout": "ledger row count: 32\n{\"status_counts\": {\"non-requirement\": 0, \"out-of-scope\": 1, \"pending\": 2, \"extracted\": 29}}\n{\"requirement_signal_row_count\": 22}\nwarnings: 0\n",
+      "stderr": ""
+    },
+    {
+      "label": "triage source ledger warnings",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\triage_source_ledger_warnings.py",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\quality-gate-warnings\\source-ledger-warnings.json",
+        "--matrix",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\coverage-matrix-atomic.md",
+        "-o",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\quality-gate-warnings\\source-ledger-triage.json"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "label": "check coverage matrix",
+      "command": [
+        "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python39\\python.exe",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\scripts\\check_coverage_matrix.py",
+        "C:\\auto\\skills\\skills\\trim-xmind-testcase-authoring\\output\\coverage-matrix-atomic.md",
+        "--strict"
+      ],
+      "exit_code": 0,
+      "stdout": "matrix row count: 184\n{\"status_counts\": {\"covered\": 174, \"merged\": 6, \"pending\": 4, \"out-of-scope\": 0}}\n{\"type_counts\": {\"other\": 5, \"branch\": 16, \"interaction\": 19, \"state\": 43, \"default\": 5, \"display\": 56, \"error\": 13, \"permission\": 15, \"option\": 5, \"validation\": 7}}\n{\"state_change_row_count\": 89}\nwarnings: 0\n",
+      "stderr": ""
+    }
+  ]
+}
