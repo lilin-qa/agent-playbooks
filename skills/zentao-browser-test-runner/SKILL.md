@@ -24,6 +24,8 @@ Use these scripts:
 
 Read `references/seek-known-paths.md` only when the target is Seek or the cases mention Seek, share links, external links, content security, asset watermark, layout, fields, or sorting.
 
+When a Seek testcase requires opening the WeChat mini program, read `../wechat-seek-miniapp-launcher/SKILL.md` and verify the **体验版** entry before testing the mini-program page. Browser-only mini-program-code checks do not require launching WeChat.
+
 If `configs/zentao-browser-test.local.json` is missing, ask the user to create it from `configs/examples/zentao-browser-test.example.json`. Do not ask for secrets in chat.
 
 ## Default Policy
